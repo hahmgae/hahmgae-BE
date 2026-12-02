@@ -1,4 +1,8 @@
 package com.hamgae.walk.entity;
 
-public class WalkStatus {
+public enum WalkStatus {
+    RUNNING,
+    PAUSED,
+    END_CONFIRM,
+    COMPLETED
 }

@@ -1,4 +1,7 @@
 package com.hamgae.walk.entity;
 
-public class WalkMode {
+public enum WalkMode {
+    GENERAL,
+    DOG_MAP,
+    COURSE_GUIDED
 }
