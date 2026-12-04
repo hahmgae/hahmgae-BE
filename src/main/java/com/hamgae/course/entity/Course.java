@@ -61,6 +61,10 @@ public class Course {
     @Column(nullable = false)
     private long expectedDurationS;
 
+    // 좋아요 수 (A 파트 좋아요 등록·취소 시 +1/-1)
+    @Column(nullable = false, columnDefinition = "int default 0")
+    private int likeCount = 0;
+
     @Column(nullable = false, columnDefinition = "datetime(3)")
     private Instant createdAt;
 
