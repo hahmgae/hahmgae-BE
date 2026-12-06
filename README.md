@@ -36,6 +36,7 @@ Run → Edit Configurations → Environment variables
 
 ```text
 DB_PASSWORD=본인의 MySQL 비밀번호
+JWT_SECRET=32자 이상의 임의 문자열
 ```
 
 ### 3. 서버 실행

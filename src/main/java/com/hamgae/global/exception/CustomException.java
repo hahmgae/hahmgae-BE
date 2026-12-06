@@ -5,9 +5,9 @@ import lombok.Getter;
 @Getter
 public class CustomException extends RuntimeException {
 
-    private final com.hamgae.global.exception.ErrorCode errorCode;
+    private final ErrorCode errorCode;
 
-    public CustomException(com.hamgae.global.exception.ErrorCode errorCode) {
+    public CustomException(ErrorCode errorCode) {
         super(errorCode.getMessage());
         this.errorCode = errorCode;
     }
