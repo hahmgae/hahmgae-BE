@@ -4,7 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.BDDMockito.given;
 
+import com.hamgae.dog.dto.DogResponse;
 import com.hamgae.dog.dto.DogSummary;
+import com.hamgae.dog.dto.DogUpdateRequest;
 import com.hamgae.dog.entity.Dog;
 import com.hamgae.dog.entity.DogSize;
 import com.hamgae.dog.repository.DogRepository;
@@ -54,6 +56,28 @@ class DogServiceTest {
         given(dogRepository.findByIdAndMemberId(10L, 1L)).willReturn(Optional.empty());
 
         assertThatThrownBy(() -> dogService.getOwnedDog(1L, 10L))
+                .isInstanceOf(CustomException.class)
+                .extracting("errorCode")
+                .isEqualTo(ErrorCode.NOT_FOUND);
+    }
+
+    @Test
+    void 반려견_이름과_크기를_수정한다() {
+        Dog dog = Dog.create(1L, "콩이", DogSize.SMALL);
+        ReflectionTestUtils.setField(dog, "id", 10L);
+        given(dogRepository.findByMemberId(1L)).willReturn(Optional.of(dog));
+
+        DogResponse result = dogService.updateMyDog(1L, new DogUpdateRequest("보리", DogSize.MEDIUM));
+
+        assertThat(result).isEqualTo(new DogResponse(10L, "보리", DogSize.MEDIUM));
+        assertThat(dog.getName()).isEqualTo("보리");
+    }
+
+    @Test
+    void 수정할_반려견이_없으면_NOT_FOUND() {
+        given(dogRepository.findByMemberId(1L)).willReturn(Optional.empty());
+
+        assertThatThrownBy(() -> dogService.updateMyDog(1L, new DogUpdateRequest("보리", DogSize.MEDIUM)))
                 .isInstanceOf(CustomException.class)
                 .extracting("errorCode")
                 .isEqualTo(ErrorCode.NOT_FOUND);
