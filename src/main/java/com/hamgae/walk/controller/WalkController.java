@@ -29,7 +29,7 @@ public class WalkController {
             @Valid @RequestBody WalkStartRequest request
     ) {
         WalkStartResponse response =
-                walkService.startGeneral(
+                walkService.start(
                         memberId,
                         request
                 );
