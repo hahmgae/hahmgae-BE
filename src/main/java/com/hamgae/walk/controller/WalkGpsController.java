@@ -1,5 +1,6 @@
 package com.hamgae.walk.controller;
 
+import com.hamgae.global.auth.LoginMember;
 import com.hamgae.global.response.ApiResponse;
 import com.hamgae.walk.dto.WalkGpsRequest;
 import com.hamgae.walk.dto.WalkGpsResponse;
@@ -11,8 +12,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.annotation.Profile;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -20,17 +19,14 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/v1/walks")
 @RequiredArgsConstructor
-@Profile("walk-dev")
 public class WalkGpsController {
 
     private final WalkGpsService walkGpsService;
 
-    @Value("${WALK_DEV_MEMBER_ID}")
-    private Long memberId;
-
     @Operation(summary = "GPS 경로 및 지표 갱신")
     @PostMapping("/{walkId}/points")
     public ResponseEntity<ApiResponse<WalkGpsResponse>> uploadPoints(
+            @LoginMember Long memberId,
             @PathVariable("walkId") Long walkId,
             @Valid @RequestBody WalkGpsRequest request
     ) {
