@@ -6,6 +6,8 @@ import com.hamgae.course.entity.Course;
 import com.hamgae.course.repository.CourseRepository;
 import com.hamgae.dog.dto.DogSummary;
 import com.hamgae.dog.service.DogService;
+import com.hamgae.course.entity.CourseVisibility;
+import com.hamgae.recommendation.service.WalkTypeService;
 import com.hamgae.walk.dto.*;
 import com.hamgae.walk.entity.WalkMode;
 import com.hamgae.walk.entity.WalkPoint;
@@ -31,19 +33,54 @@ public class WalkService {
     private final WalkPointRepository walkPointRepository;
     private final CourseRepository courseRepository;
     private final DogService dogService;
+    private final WalkTypeService walkTypeService;
 
-    // 일반 지도 산책 시작
+    // 산책 시작 (GENERAL, DOG_MAP)
     @Transactional
-    public WalkStartResponse startGeneral(
+    public WalkStartResponse start(
             Long memberId,
             WalkStartRequest request
     ) {
-        if (request.mode() != WalkMode.GENERAL
-                || request.walkTypeId() != null
-                || request.followedCourseId() != null
-                || request.recommendationId() != null
+        // 명세서 v2에서 뺀 필드
+        if (request.recommendationId() != null
                 || request.position() != null) {
             throw new CustomException(ErrorCode.INVALID_REQUEST);
+        }
+
+        Long walkTypeId = null;
+        Long followedCourseId = null;
+
+        switch (request.mode()) {
+
+            case GENERAL -> {
+                // 일반 지도는 유형·코스 없이 시작
+                if (request.walkTypeId() != null
+                        || request.followedCourseId() != null) {
+                    throw new CustomException(ErrorCode.INVALID_REQUEST);
+                }
+            }
+
+            case DOG_MAP -> {
+                // 유형 필수, 대표 코스를 따라가면 코스 ID 추가
+                if (request.walkTypeId() == null) {
+                    throw new CustomException(ErrorCode.INVALID_REQUEST);
+                }
+
+                walkTypeId = walkTypeService
+                        .getAvailableWalkType(parseId(request.walkTypeId()))
+                        .getId();
+
+                if (request.followedCourseId() != null) {
+                    followedCourseId = validateFollowedCourse(
+                            memberId,
+                            parseId(request.followedCourseId()),
+                            walkTypeId
+                    );
+                }
+            }
+
+            // 코스 따라 걷기는 다음 작업에서 구현
+            default -> throw new CustomException(ErrorCode.INVALID_REQUEST);
         }
 
         // 본인 반려견인지 확인하고 이름 스냅샷 가져오기
@@ -70,9 +107,9 @@ public class WalkService {
                 memberId,
                 dog.dogId(),
                 dog.name(),
-                WalkMode.GENERAL,
-                null,
-                null,
+                request.mode(),
+                walkTypeId,
+                followedCourseId,
                 Instant.now()
         );
 
@@ -159,5 +196,24 @@ public class WalkService {
         } catch (NumberFormatException e) {
             throw new CustomException(ErrorCode.INVALID_REQUEST);
         }
+    }
+
+    // 따라갈 코스 확인 (공개 코스이거나 본인 코스, 유형이 같아야 함)
+    private Long validateFollowedCourse(
+            Long memberId,
+            Long courseId,
+            Long walkTypeId
+    ) {
+        Course course = courseRepository.findById(courseId)
+                .filter(c -> c.getVisibility() == CourseVisibility.PUBLIC
+                        || c.getAuthorId().equals(memberId))
+                .orElseThrow(() ->
+                        new CustomException(ErrorCode.NOT_FOUND));
+
+        if (!walkTypeId.equals(course.getWalkTypeId())) {
+            throw new CustomException(ErrorCode.INVALID_REQUEST);
+        }
+
+        return course.getId();
     }
 }
