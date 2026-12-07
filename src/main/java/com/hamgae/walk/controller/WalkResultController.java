@@ -1,5 +1,6 @@
 package com.hamgae.walk.controller;
 
+import com.hamgae.global.auth.LoginMember;
 import com.hamgae.global.response.ApiResponse;
 import com.hamgae.walk.dto.WalkResultRequest;
 import com.hamgae.walk.dto.WalkResultResponse;
@@ -11,8 +12,6 @@ import jakarta.validation.Valid;
 
 import lombok.RequiredArgsConstructor;
 
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.annotation.Profile;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -20,17 +19,14 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/v1/walks")
 @RequiredArgsConstructor
-@Profile("walk-dev")
 public class WalkResultController {
 
     private final WalkResultService walkResultService;
 
-    @Value("${WALK_DEV_MEMBER_ID}")
-    private Long memberId;
-
     @Operation(summary = "결과 이름 저장·공유")
     @PutMapping("/{walkId}/result")
     public ResponseEntity<ApiResponse<WalkResultResponse>> saveResult(
+            @LoginMember Long memberId,
             @PathVariable("walkId") Long walkId,
             @Valid @RequestBody WalkResultRequest request
     ) {

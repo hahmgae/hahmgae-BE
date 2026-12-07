@@ -4,6 +4,8 @@ import com.hamgae.global.exception.CustomException;
 import com.hamgae.global.exception.ErrorCode;
 import com.hamgae.course.entity.Course;
 import com.hamgae.course.repository.CourseRepository;
+import com.hamgae.dog.dto.DogSummary;
+import com.hamgae.dog.service.DogService;
 import com.hamgae.walk.dto.*;
 import com.hamgae.walk.entity.WalkMode;
 import com.hamgae.walk.entity.WalkPoint;
@@ -28,24 +30,14 @@ public class WalkService {
     private final WalkSessionRepository walkSessionRepository;
     private final WalkPointRepository walkPointRepository;
     private final CourseRepository courseRepository;
+    private final DogService dogService;
 
     // 일반 지도 산책 시작
     @Transactional
     public WalkStartResponse startGeneral(
             Long memberId,
-            Long dogId,
-            String dogName,
             WalkStartRequest request
     ) {
-        if (request == null
-                || memberId == null
-                || dogId == null
-                || dogName == null
-                || dogName.isBlank()
-                || !dogId.toString().equals(request.dogId())) {
-            throw new CustomException(ErrorCode.INVALID_REQUEST);
-        }
-
         if (request.mode() != WalkMode.GENERAL
                 || request.walkTypeId() != null
                 || request.followedCourseId() != null
@@ -53,6 +45,12 @@ public class WalkService {
                 || request.position() != null) {
             throw new CustomException(ErrorCode.INVALID_REQUEST);
         }
+
+        // 본인 반려견인지 확인하고 이름 스냅샷 가져오기
+        DogSummary dog = dogService.getOwnedDog(
+                memberId,
+                parseId(request.dogId())
+        );
 
         boolean hasActiveWalk =
                 walkSessionRepository.existsByMemberIdAndStatusIn(
@@ -70,8 +68,8 @@ public class WalkService {
 
         WalkSession session = WalkSession.start(
                 memberId,
-                dogId,
-                dogName,
+                dog.dogId(),
+                dog.name(),
                 WalkMode.GENERAL,
                 null,
                 null,
@@ -152,5 +150,14 @@ public class WalkService {
                 .findForUpdate(walkId, memberId)
                 .orElseThrow(() ->
                         new CustomException(ErrorCode.NOT_FOUND));
+    }
+
+    // 문자열 ID를 Long으로 변환 (숫자가 아니면 INVALID_REQUEST)
+    private Long parseId(String id) {
+        try {
+            return Long.valueOf(id);
+        } catch (NumberFormatException e) {
+            throw new CustomException(ErrorCode.INVALID_REQUEST);
+        }
     }
 }
