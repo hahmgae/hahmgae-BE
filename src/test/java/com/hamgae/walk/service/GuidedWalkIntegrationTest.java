@@ -4,6 +4,7 @@ import com.hamgae.community.dto.CourseRatingRequest;
 import com.hamgae.community.service.CourseRatingService;
 import com.hamgae.course.entity.Course;
 import com.hamgae.course.entity.CoursePoint;
+import com.hamgae.course.entity.CourseVisibility;
 import com.hamgae.course.repository.CoursePointRepository;
 import com.hamgae.course.repository.CourseRepository;
 import com.hamgae.course.service.CourseRouteService;
@@ -46,6 +47,7 @@ class GuidedWalkIntegrationTest {
     @Autowired private CourseRepository courses;
     @Autowired private CoursePointRepository points;
 
+    private Instant recordedAt;
     private Long owner;
     private Long courseId;
     private String dogId;
@@ -86,7 +88,7 @@ class GuidedWalkIntegrationTest {
     }
 
     private WalkGpsRequest.Point point(int seq, int segment, double lat, int accuracy) {
-        return new WalkGpsRequest.Point(seq, segment, Instant.EPOCH.plusSeconds(seq * 10L),
+        return new WalkGpsRequest.Point(seq, segment, recordedAt.plusSeconds(seq * 7L),
                 BigDecimal.valueOf(lat), BigDecimal.ZERO, BigDecimal.valueOf(accuracy));
     }
 
@@ -94,6 +96,7 @@ class GuidedWalkIntegrationTest {
     @DisplayName("오차와 중복을 제외하고 재개한 뒤에도 진행을 유지하며 완료 시 별점을 등록한다")
     void guidedWalk() {
         var start = walks.start(owner, request(37.00017));
+        recordedAt = start.startedAt().minusSeconds(21);
         Long id = Long.valueOf(start.walkId());
         assertThat(start.progress().progressPercent()).isZero();
         var upload = new WalkGpsRequest(List.of(point(0, 1, 37, 3),
@@ -105,10 +108,67 @@ class GuidedWalkIntegrationTest {
         assertThat(walks.getWalk(owner, id).progress()).isEqualTo(halfway);
         var resumed = walks.resume(owner, id);
         assertThat(walks.getWalk(owner, id).progress()).isEqualTo(halfway);
-        var finish = new WalkGpsRequest(List.of(point(4, resumed.segmentNo(), 37.001, 4)));
+        var anchor = new WalkGpsRequest(List.of(point(4, resumed.segmentNo(), 37.0005, 4)));
+        assertThat(gps.uploadPoints(owner, id, anchor).progress()).isEqualTo(halfway);
+        var finish = new WalkGpsRequest(List.of(point(5, resumed.segmentNo(), 37.001, 4)));
         assertThat(gps.uploadPoints(owner, id, finish).progress().remainingDistanceM()).isZero();
         end.openEndConfirm(owner, id);
         end.complete(owner, id);
         assertThat(ratings.rate(owner, courseId, new CourseRatingRequest(id, 5)).score()).isEqualTo(5);
+    }
+
+    @Test
+    @DisplayName("구간 시작 30초 전 기록과 기기 시계가 빠른 기록은 허용한다")
+    void clockSkew() {
+        var start = walks.start(owner, request(37.0));
+        recordedAt = start.startedAt().minusSeconds(30);
+        Long id = Long.valueOf(start.walkId());
+        gps.uploadPoints(owner, id, new WalkGpsRequest(List.of(point(0, 1, 37, 3))));
+        recordedAt = start.startedAt().plusSeconds(23);
+        assertThat(gps.uploadPoints(owner, id, new WalkGpsRequest(List.of(point(1, 1, 37, 3))))
+                .acceptedCount()).isOne();
+    }
+
+    @Test
+    @DisplayName("허용 범위를 벗어난 과거와 미래 GPS는 거절한다")
+    void unrelatedTimestamps() {
+        var start = walks.start(owner, request(37.0));
+        Long id = Long.valueOf(start.walkId());
+        for (int offset : List.of(-31, 120)) {
+            recordedAt = start.startedAt().plusSeconds(offset);
+            var upload = new WalkGpsRequest(List.of(point(0, 1, 37, 3)));
+            assertThatThrownBy(() -> gps.uploadPoints(owner, id, upload))
+                    .isInstanceOf(CustomException.class).extracting("errorCode")
+                    .isEqualTo(ErrorCode.INVALID_REQUEST);
+        }
+    }
+
+    @Test
+    @DisplayName("재개 후 직전 구간보다 이른 GPS는 거절하고 기존 기록 재전송은 허용한다")
+    void reversedAfterResume() {
+        var start = walks.start(owner, request(37.0));
+        Long id = Long.valueOf(start.walkId());
+        recordedAt = start.startedAt();
+        var first = new WalkGpsRequest(List.of(point(0, 1, 37, 3)));
+        gps.uploadPoints(owner, id, first);
+        walks.pause(owner, id);
+        walks.resume(owner, id);
+        assertThat(gps.uploadPoints(owner, id, first).duplicateCount()).isOne();
+        recordedAt = start.startedAt().minusSeconds(8);
+        var reversed = new WalkGpsRequest(List.of(point(1, 2, 37, 3)));
+        assertThatThrownBy(() -> gps.uploadPoints(owner, id, reversed))
+                .isInstanceOf(CustomException.class).extracting("errorCode")
+                .isEqualTo(ErrorCode.INVALID_REQUEST);
+    }
+
+    @Test
+    @DisplayName("추천 후보에서 기존 0m 코스만 제외하고 짧은 양수 거리도 허용한다")
+    void recommendPositiveDistance() {
+        var zero = courses.save(Course.create(owner, null, 1L, "정지", true,
+                BigDecimal.ZERO, 0L, Instant.now()));
+        var shortCourse = courses.save(Course.create(owner, null, 1L, "짧은 길", true,
+                new BigDecimal("0.01"), 1000L, Instant.now()));
+        assertThat(courses.findIdsByWalkTypeIdAndVisibility(1L, CourseVisibility.PUBLIC))
+                .contains(shortCourse.getId()).doesNotContain(zero.getId());
     }
 }

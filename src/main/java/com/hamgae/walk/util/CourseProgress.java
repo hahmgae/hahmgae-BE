@@ -24,6 +24,7 @@ public final class CourseProgress {
         double total = cumulative[cumulative.length - 1];
         double progress = 0;
         double travelled = 0;
+        double matchedOffset = 0;
         boolean loop = distance(path.getFirst(), path.getLast()) < total / 2;
         int edge = 1;
         boolean onRoute = true;
@@ -31,17 +32,17 @@ public final class CourseProgress {
         WalkPoint lastMatch = null;
 
         for (WalkPoint point : valid) {
-            // 일시정지 중 이동은 코스에서 걸은 거리로 누적하지 않는다.
-            if (previous == null) {
-                travelled = distance(path.getFirst(), point);
-            } else if (point.getSegmentNo() == previous.getSegmentNo()) {
+            // 각 구간의 첫 좌표는 위치만 맞춘다. 정지 중 건너뛴 거리는 이후에도 더하지 않는다.
+            boolean first = previous == null || point.getSegmentNo() != previous.getSegmentNo();
+            if (first) {
+                lastMatch = point;
+            } else {
                 travelled += GpsMetrics.distanceBetween(previous, point);
             }
             previous = point;
 
-            double moved = lastMatch == null ? distance(path.getFirst(), point)
-                    : GpsMetrics.distanceBetween(lastMatch, point);
-            double limit = progress + moved + MATCH_RADIUS_M;
+            double moved = GpsMetrics.distanceBetween(lastMatch, point);
+            double limit = first ? total : matchedOffset + moved + MATCH_RADIUS_M;
             // 종점이 출발점과 가까울 때 정지 중 반복 측정만으로 완주하지 않게 한다.
             if (loop && travelled < total / 2) {
                 limit = Math.min(limit, total / 2);
@@ -50,10 +51,13 @@ public final class CourseProgress {
             double candidate = nearestOffset(path, cumulative, edge, limit, point);
             onRoute = candidate >= 0;
             if (onRoute) {
-                progress = Math.max(progress, candidate);
+                if (!first && candidate > matchedOffset) {
+                    progress += candidate - matchedOffset;
+                }
+                matchedOffset = Math.max(matchedOffset, candidate);
                 lastMatch = point;
-                while (edge < path.size() - 1 && cumulative[edge] <= progress
-                        && (cumulative[edge] > cumulative[edge - 1] || cumulative[edge] < progress)) {
+                while (edge < path.size() - 1 && cumulative[edge] <= matchedOffset
+                        && (cumulative[edge] > cumulative[edge - 1] || cumulative[edge] < matchedOffset)) {
                     edge++;
                 }
             }

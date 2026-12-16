@@ -2,6 +2,7 @@ package com.hamgae.recommendation.dto;
 
 import com.hamgae.recommendation.entity.WalkType;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 public record WalkTypeListResponse(
@@ -14,28 +15,22 @@ public record WalkTypeListResponse(
             String code,
             String name,
             String description,
-            int expectedDurationS,
-            int expectedDistanceM,
-            boolean available
+            Long expectedDurationS,
+            BigDecimal expectedDistanceM,
+            boolean available,
+            RecommendedCourseResponse.CourseItem recommendedCourse
     ) {
-        public static Item from(WalkType walkType) {
+        public static Item from(WalkType walkType, RecommendedCourseResponse.CourseItem course) {
             return new Item(
                     walkType.getId().toString(),
                     walkType.getCode(),
                     walkType.getName(),
                     walkType.getDescription(),
-                    walkType.getExpectedDurationS(),
-                    walkType.getExpectedDistanceM(),
-                    walkType.isAvailable()
+                    course == null ? null : course.expectedDurationS(),
+                    course == null ? null : course.distanceM(),
+                    walkType.isAvailable(),
+                    course
             );
         }
-    }
-
-    public static WalkTypeListResponse from(List<WalkType> walkTypes) {
-        return new WalkTypeListResponse(
-                walkTypes.stream()
-                        .map(Item::from)
-                        .toList()
-        );
     }
 }

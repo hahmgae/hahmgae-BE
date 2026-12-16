@@ -137,7 +137,7 @@ class CourseProgressTest {
     void projection() {
         List<CoursePoint> path = straightCourse(11);
         var result = CourseProgress.calculate(List.of(path.getFirst(), path.getLast()),
-                List.of(walk(0, 37.6505)));
+                List.of(walk(0, 37.65), walk(1, 37.6505)));
         assertThat(result.progressPercent()).isEqualByComparingTo("50");
         assertThat(result.matchStatus()).isEqualTo("ON_ROUTE");
     }
@@ -146,12 +146,13 @@ class CourseProgressTest {
     @DisplayName("이탈 중에는 진행을 유지하고 복귀하면 다시 계산한다")
     void rejoin() {
         var path = straightCourse(11);
-        var halfway = walk(0, 37.6505);
-        var away = walk(1, 37.652);
-        var result = CourseProgress.calculate(path, List.of(halfway, away));
+        var start = walk(0, 37.65);
+        var halfway = walk(1, 37.6505);
+        var away = walk(2, 37.652);
+        var result = CourseProgress.calculate(path, List.of(start, halfway, away));
         assertThat(result.matchStatus()).isEqualTo("OFF_ROUTE");
         assertThat(result.progressPercent()).isEqualByComparingTo("50");
-        var back = CourseProgress.calculate(path, List.of(halfway, away, walk(2, 37.6507)));
+        var back = CourseProgress.calculate(path, List.of(start, halfway, away, walk(3, 37.6507)));
         assertThat(back.matchStatus()).isEqualTo("ON_ROUTE");
         assertThat(back.progressPercent()).isEqualByComparingTo("70");
     }
@@ -190,5 +191,28 @@ class CourseProgressTest {
                 BigDecimal.valueOf(127.01602), BigDecimal.valueOf(5));
         var result = CourseProgress.calculate(path, List.of(nearEnd, nearEnd));
         assertThat(result.progressPercent()).isZero();
+    }
+
+    @Test
+    @DisplayName("첫 좌표가 종점이거나 같은 좌표가 반복되어도 진행하지 않는다")
+    void firstPointAtEnd() {
+        var path = straightCourse(11);
+        var first = walk(0, 37.651);
+        assertThat(CourseProgress.calculate(path, List.of(first)).progressPercent()).isZero();
+        assertThat(CourseProgress.calculate(path, List.of(first, walk(1, 37.651)))
+                .progressPercent()).isZero();
+    }
+
+    @Test
+    @DisplayName("정지 중 건너뛴 거리는 재개 후 이동해도 더하지 않는다")
+    void resumeAwayFromPause() {
+        var path = straightCourse(11);
+        var points = new ArrayList<>(List.of(walk(0, 37.65), walk(1, 37.6502)));
+        for (int i = 0; i < 2; i++) {
+            points.add(WalkPoint.create(1L, i + 2, 2, T0.plusSeconds(30 + i * 10L),
+                    BigDecimal.valueOf(37.6508 + i * STEP), BigDecimal.valueOf(127.016), BigDecimal.ONE));
+            assertThat(CourseProgress.calculate(path, points).progressPercent())
+                    .isEqualByComparingTo(BigDecimal.valueOf(20 + i * 10));
+        }
     }
 }

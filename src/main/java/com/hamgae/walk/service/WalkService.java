@@ -49,6 +49,10 @@ public class WalkService {
             throw new CustomException(ErrorCode.INVALID_REQUEST);
         }
 
+        // 첫 조회부터 회원 행을 잠가 같은 회원의 시작 요청이 앞선 커밋을 보도록 한다.
+        walkSessionRepository.lockMemberForStart(memberId)
+                .orElseThrow(() -> new CustomException(ErrorCode.NOT_FOUND));
+
         ProgressResponse progress = null;
         Long walkTypeId = null;
         Long followedCourseId = null;

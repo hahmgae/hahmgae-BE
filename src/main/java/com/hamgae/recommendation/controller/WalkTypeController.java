@@ -4,7 +4,6 @@ import com.hamgae.global.response.ApiResponse;
 import com.hamgae.recommendation.dto.RecommendedCourseResponse;
 import com.hamgae.recommendation.dto.WalkTypeListResponse;
 import com.hamgae.recommendation.service.RecommendationService;
-import com.hamgae.recommendation.service.WalkTypeService;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -20,12 +19,13 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 public class WalkTypeController {
 
-    private final WalkTypeService walkTypeService;
     private final RecommendationService recommendationService;
 
     @Operation(
             summary = "산책 유형 카드",
-            description = "available이 false인 유형은 카드만 보여주고 선택하면 '현재 지원하지 않는 기능입니다.'를 띄웁니다."
+            description = "유형별 추천 코스를 포함합니다. 카드 선택 시 recommendedCourse.courseId를 그대로 사용합니다. "
+                    + "expectedDurationS(초)와 expectedDistanceM(m)는 해당 코스의 값입니다. "
+                    + "비활성 유형 또는 추천 후보가 없으면 추천 코스와 시간·거리는 null입니다."
     )
     @GetMapping
     public ResponseEntity<ApiResponse<WalkTypeListResponse>> getWalkTypes() {
@@ -34,7 +34,7 @@ public class WalkTypeController {
                         true,
                         "OK",
                         "성공",
-                        walkTypeService.getWalkTypes()
+                        recommendationService.getWalkTypes()
                 )
         );
     }
