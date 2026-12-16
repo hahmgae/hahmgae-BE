@@ -1,5 +1,6 @@
 package com.hamgae.walk.util;
 
+import com.hamgae.global.util.GeoDistance;
 import com.hamgae.walk.entity.WalkPoint;
 import com.hamgae.walk.entity.WalkSession;
 import com.hamgae.walk.entity.WalkStatus;
@@ -11,8 +12,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 public final class GpsMetrics {
-
-    private static final double EARTH_RADIUS_M = 6371000.0;
 
     // 측정 정확도가 이 값(m)보다 크면 오차가 큰 좌표로 제외
     private static final BigDecimal MAX_ACCURACY_M =
@@ -28,32 +27,12 @@ public final class GpsMetrics {
             WalkPoint from,
             WalkPoint to
     ) {
-        double lat1 = Math.toRadians(
-                from.getLatitude().doubleValue());
-
-        double lat2 = Math.toRadians(
-                to.getLatitude().doubleValue());
-
-        double deltaLat = lat2 - lat1;
-
-        double deltaLon = Math.toRadians(
+        return GeoDistance.meters(
+                from.getLatitude().doubleValue(),
+                from.getLongitude().doubleValue(),
+                to.getLatitude().doubleValue(),
                 to.getLongitude().doubleValue()
-                        - from.getLongitude().doubleValue());
-
-        double a =
-                Math.pow(Math.sin(deltaLat / 2), 2)
-                        + Math.cos(lat1)
-                        * Math.cos(lat2)
-                        * Math.pow(Math.sin(deltaLon / 2), 2);
-
-        a = Math.max(0.0, Math.min(1.0, a));
-
-        double c = 2 * Math.atan2(
-                Math.sqrt(a),
-                Math.sqrt(1 - a)
         );
-
-        return EARTH_RADIUS_M * c;
     }
 
     // 유효 좌표만 추리기
