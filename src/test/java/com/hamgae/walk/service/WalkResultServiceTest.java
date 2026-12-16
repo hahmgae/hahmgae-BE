@@ -184,6 +184,7 @@ class WalkResultServiceTest {
         WalkSession session = completedSession();
         session.saveName("콩이와 도봉천");
         Course course = savedCourse("콩이와 도봉천", true);
+        ReflectionTestUtils.setField(course, "coverImageUrl", "/images/courses/existing.jpg");
 
         when(walkSessionRepository.findForUpdate(WALK_ID, MEMBER_ID))
                 .thenReturn(Optional.of(session));
@@ -198,6 +199,7 @@ class WalkResultServiceTest {
 
         assertThat(response.courseId()).isEqualTo("10");
         assertThat(response.publishedAt()).isEqualTo(course.getPublishedAt());
+        assertThat(course.getCoverImageUrl()).isEqualTo("/images/courses/existing.jpg");
         verify(courseRepository, never()).save(any());
         verifyNoInteractions(walkPointRepository, entityManager);
     }

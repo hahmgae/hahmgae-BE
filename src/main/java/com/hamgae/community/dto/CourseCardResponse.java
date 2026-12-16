@@ -1,5 +1,6 @@
 package com.hamgae.community.dto;
 
+import com.hamgae.course.util.CourseCoverImages;
 import java.math.BigDecimal;
 
 /**
@@ -25,7 +26,7 @@ public record CourseCardResponse(
                 row.courseId(),
                 row.name(),
                 row.authorName(),
-                row.coverImageUrl(),
+                CourseCoverImages.displayPath(row.coverImageUrl()),
                 row.expectedDurationS(),
                 row.distanceM(),
                 row.likeCount(),

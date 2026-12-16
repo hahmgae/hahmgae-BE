@@ -1,5 +1,6 @@
 package com.hamgae.community.dto;
 
+import com.hamgae.course.util.CourseCoverImages;
 import com.hamgae.course.entity.Course;
 import com.hamgae.course.entity.CourseVisibility;
 import java.math.BigDecimal;
@@ -27,7 +28,7 @@ public record CourseDetailResponse(
                 course.getId(),
                 course.getName(),
                 authorName,
-                course.getCoverImageUrl(),
+                CourseCoverImages.displayPath(course.getCoverImageUrl()),
                 course.getExpectedDurationS(),
                 course.getDistanceM(),
                 course.getWalkTypeId(),

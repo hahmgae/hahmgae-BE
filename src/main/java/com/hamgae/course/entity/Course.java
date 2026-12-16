@@ -1,5 +1,6 @@
 package com.hamgae.course.entity;
 
+import com.hamgae.course.util.CourseCoverImages;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -51,7 +52,6 @@ public class Course {
     @Column(columnDefinition = "datetime(3)")
     private Instant publishedAt;
 
-    // TODO: 도봉구 이미지 풀 위치가 정해지면 코스 생성 시 채우기
     private String coverImageUrl;
 
     @Column(nullable = false, precision = 11, scale = 2)
@@ -92,6 +92,7 @@ public class Course {
         course.sourceWalkSessionId = sourceWalkSessionId;
         course.walkTypeId = walkTypeId;
         course.name = name;
+        course.coverImageUrl = CourseCoverImages.randomPath();
         course.distanceM = distanceM;
         course.expectedDurationS = activeDurationMs / 1000;
         course.createdAt = createdAt;
