@@ -3,10 +3,11 @@ package com.hamgae.walk.service;
 import com.hamgae.global.exception.CustomException;
 import com.hamgae.global.exception.ErrorCode;
 import com.hamgae.course.entity.Course;
+import com.hamgae.course.service.CourseRouteService;
+import com.hamgae.walk.dto.WalkDetailResponse.ProgressResponse;
 import com.hamgae.course.repository.CourseRepository;
 import com.hamgae.dog.dto.DogSummary;
 import com.hamgae.dog.service.DogService;
-import com.hamgae.course.entity.CourseVisibility;
 import com.hamgae.recommendation.service.WalkTypeService;
 import com.hamgae.walk.dto.*;
 import com.hamgae.walk.entity.WalkMode;
@@ -34,19 +35,21 @@ public class WalkService {
     private final CourseRepository courseRepository;
     private final DogService dogService;
     private final WalkTypeService walkTypeService;
+    private final CourseProgressService courseProgressService;
+    private final CourseRouteService courseRouteService;
 
-    // 산책 시작 (GENERAL, DOG_MAP)
+    // 산책 시작 (GENERAL, DOG_MAP, COURSE_GUIDED)
     @Transactional
     public WalkStartResponse start(
             Long memberId,
             WalkStartRequest request
     ) {
-        // 명세서 v2에서 뺀 필드
         if (request.recommendationId() != null
-                || request.position() != null) {
+                || (request.mode() != WalkMode.COURSE_GUIDED && request.position() != null)) {
             throw new CustomException(ErrorCode.INVALID_REQUEST);
         }
 
+        ProgressResponse progress = null;
         Long walkTypeId = null;
         Long followedCourseId = null;
 
@@ -71,16 +74,34 @@ public class WalkService {
                         .getId();
 
                 if (request.followedCourseId() != null) {
-                    followedCourseId = validateFollowedCourse(
+                    Course course = courseRouteService.accessibleCourse(
                             memberId,
-                            parseId(request.followedCourseId()),
-                            walkTypeId
+                            parseId(request.followedCourseId())
                     );
+
+                    // 대표 코스는 고른 유형과 같아야 함
+                    if (!walkTypeId.equals(course.getWalkTypeId())) {
+                        throw new CustomException(ErrorCode.INVALID_REQUEST);
+                    }
+
+                    followedCourseId = course.getId();
                 }
             }
 
-            // 코스 따라 걷기는 다음 작업에서 구현
-            default -> throw new CustomException(ErrorCode.INVALID_REQUEST);
+            case COURSE_GUIDED -> {
+                // 따라갈 코스 필수, 유형은 코스에서 복사
+                if (request.followedCourseId() == null || request.position() == null
+                        || request.walkTypeId() != null) {
+                    throw new CustomException(ErrorCode.INVALID_REQUEST);
+                }
+
+                Course course = courseRouteService.accessibleCourse(
+                        memberId, parseId(request.followedCourseId())
+                );
+                followedCourseId = course.getId();
+                progress = courseProgressService.start(followedCourseId, request.position());
+                walkTypeId = course.getWalkTypeId();
+            }
         }
 
         // 본인 반려견인지 확인하고 이름 스냅샷 가져오기
@@ -116,7 +137,7 @@ public class WalkService {
         WalkSession savedSession =
                 walkSessionRepository.save(session);
 
-        return WalkStartResponse.from(savedSession);
+        return WalkStartResponse.from(savedSession, progress);
     }
 
     // 산책 상태 및 결과 조회
@@ -142,6 +163,7 @@ public class WalkService {
                 session,
                 points,
                 courseId,
+                courseProgressService.progress(session, points),
                 Instant.now()
         );
     }
@@ -196,24 +218,5 @@ public class WalkService {
         } catch (NumberFormatException e) {
             throw new CustomException(ErrorCode.INVALID_REQUEST);
         }
-    }
-
-    // 따라갈 코스 확인 (공개 코스이거나 본인 코스, 유형이 같아야 함)
-    private Long validateFollowedCourse(
-            Long memberId,
-            Long courseId,
-            Long walkTypeId
-    ) {
-        Course course = courseRepository.findById(courseId)
-                .filter(c -> c.getVisibility() == CourseVisibility.PUBLIC
-                        || c.getAuthorId().equals(memberId))
-                .orElseThrow(() ->
-                        new CustomException(ErrorCode.NOT_FOUND));
-
-        if (!walkTypeId.equals(course.getWalkTypeId())) {
-            throw new CustomException(ErrorCode.INVALID_REQUEST);
-        }
-
-        return course.getId();
     }
 }

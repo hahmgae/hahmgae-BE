@@ -32,6 +32,7 @@ public class WalkGpsService {
 
     private final WalkSessionRepository walkSessionRepository;
     private final WalkPointRepository walkPointRepository;
+    private final CourseProgressService courseProgressService;
 
     @PersistenceContext
     private EntityManager entityManager;
@@ -168,7 +169,7 @@ public class WalkGpsService {
                 acceptedCount,
                 duplicateCount,
                 session.getDistanceM(),
-                null
+                courseProgressService.progress(session, points)
         );
     }
 

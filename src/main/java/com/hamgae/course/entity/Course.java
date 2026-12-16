@@ -68,6 +68,10 @@ public class Course {
     @Column(nullable = false, columnDefinition = "datetime(3)")
     private Instant createdAt;
 
+    public boolean isAccessibleBy(Long memberId) {
+        return visibility == CourseVisibility.PUBLIC || authorId.equals(memberId);
+    }
+
     // 산책 결과로 코스 생성
     public static Course create(
             Long authorId,
