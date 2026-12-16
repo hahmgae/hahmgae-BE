@@ -22,7 +22,9 @@ public class WalkController {
 
     private final WalkService walkService;
 
-    @Operation(summary = "산책 시작")
+    @Operation(summary = "산책 시작", description = "COURSE_GUIDED는 followedCourseId와 position(위도·경도)이 필수입니다. "
+            + "시작점에서 20m를 초과하면 422, 접근할 수 없는 코스는 404입니다. "
+            + "진행 정보는 COURSE_GUIDED에서만 제공합니다.")
     @PostMapping
     public ResponseEntity<ApiResponse<WalkStartResponse>> startWalk(
             @LoginMember Long memberId,

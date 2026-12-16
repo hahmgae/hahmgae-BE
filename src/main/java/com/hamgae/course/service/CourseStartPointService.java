@@ -3,7 +3,6 @@ package com.hamgae.course.service;
 import com.hamgae.course.dto.StartPointResponse;
 import com.hamgae.course.entity.Course;
 import com.hamgae.course.entity.CoursePoint;
-import com.hamgae.course.entity.CourseVisibility;
 import com.hamgae.course.repository.CoursePointRepository;
 import com.hamgae.course.repository.CourseRepository;
 import com.hamgae.global.exception.CustomException;
@@ -41,8 +40,7 @@ public class CourseStartPointService {
 
         // 공개 코스이거나 본인 코스만
         Course course = courseRepository.findById(courseId)
-                .filter(c -> c.getVisibility() == CourseVisibility.PUBLIC
-                        || c.getAuthorId().equals(memberId))
+                .filter(c -> c.isAccessibleBy(memberId))
                 .orElseThrow(() ->
                         new CustomException(ErrorCode.NOT_FOUND));
 
@@ -72,7 +70,7 @@ public class CourseStartPointService {
     }
 
     // 표시용 거리로 반올림하기 전에 판정한다.
-    static boolean isArrived(double distanceM) {
+    public static boolean isArrived(double distanceM) {
         return distanceM <= ARRIVAL_RADIUS_M;
     }
 }

@@ -17,10 +17,14 @@ public record WalkStartResponse(
         WalkMode mode,
         String dogName,
         Instant startedAt,
-        BigDecimal distanceM
+        BigDecimal distanceM,
+        WalkDetailResponse.ProgressResponse progress
 
 ) {
-    public static WalkStartResponse from(WalkSession session) {
+    public static WalkStartResponse from(
+            WalkSession session,
+            WalkDetailResponse.ProgressResponse progress
+    ) {
         return new WalkStartResponse(
                 session.getId().toString(),
                 session.getStatus(),
@@ -30,7 +34,8 @@ public record WalkStartResponse(
                 session.getMode(),
                 session.getDogNameSnapshot(),
                 session.getStartedAt(),
-                session.getDistanceM()
+                session.getDistanceM(),
+                progress
         );
     }
 }
