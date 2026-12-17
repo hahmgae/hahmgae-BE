@@ -48,7 +48,13 @@ public final class CourseProgress {
                 limit = Math.min(limit, total / 2);
             }
 
-            double candidate = nearestOffset(path, cumulative, edge, limit, point);
+            // 첫 구간에서 진행 전에는 최초 GPS보다 뒤에 있는 시작점도 다시 탐색한다.
+            boolean beforeStart = progress == 0 && point.getSegmentNo() == valid.getFirst().getSegmentNo();
+            double candidate = nearestOffset(path, cumulative, beforeStart ? 1 : edge, limit, point);
+            if (beforeStart && candidate == 0) {
+                matchedOffset = 0;
+                edge = 1;
+            }
             onRoute = candidate >= 0;
             if (onRoute) {
                 if (!first && candidate > matchedOffset) {

@@ -91,6 +91,28 @@ class CourseProgressTest {
     }
 
     @Test
+    @DisplayName("첫 GPS가 10m 앞이어도 시작점으로 돌아와 100m를 걸으면 완주한다")
+    void returnToStartAfterInitialOffset() {
+        var path = straightCourse(10); // 약 100m
+        var ahead = walk(0, 37.650090);
+        var start = walk(1, 37.650000);
+        var halfway = walk(2, 37.650450);
+        var end = walk(3, 37.650900);
+
+        var dense = new ArrayList<>(path);
+        dense.add(1, CoursePoint.create(1L, 10, 1, BigDecimal.valueOf(37.650045), BigDecimal.valueOf(127.016)));
+        for (var course : List.of(path, dense, List.of(path.getFirst(), path.getLast()))) {
+            assertThat(CourseProgress.calculate(course, List.of(ahead)).progressPercent()).isZero();
+            assertThat(CourseProgress.calculate(course, List.of(ahead, start)).progressPercent()).isZero();
+            assertThat(CourseProgress.calculate(course, List.of(ahead, start, halfway)).progressPercent())
+                    .isEqualByComparingTo("50");
+            var result = CourseProgress.calculate(course, List.of(ahead, start, halfway, end));
+            assertThat(result.progressPercent()).isEqualByComparingTo("100");
+            assertThat(result.remainingDistanceM()).isZero();
+        }
+    }
+
+    @Test
     @DisplayName("뒤로 돌아가도 진행 지점은 앞으로만 간다")
     void neverGoesBack() {
         List<CoursePoint> course = straightCourse(11);
