@@ -1,0 +1,22 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "중랑천 둑길 평지 산책",
+        "walkType": "EASY"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [127.0493, 37.6905],
+          [127.0497, 37.6870],
+          [127.0502, 37.6835],
+          [127.0508, 37.6800],
+          [127.0514, 37.6765]
+        ]
+      }
+    }
+  ]
+}
