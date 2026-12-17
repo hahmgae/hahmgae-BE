@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Tag(name = "Member", description = "마이페이지")
 @RestController
-@RequestMapping("/api/members/me")
+@RequestMapping("/api/v1/members/me")
 @RequiredArgsConstructor
 public class MemberController {
 

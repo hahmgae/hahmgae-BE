@@ -184,6 +184,7 @@ class WalkResultServiceTest {
         WalkSession session = completedSession();
         session.saveName("콩이와 도봉천");
         Course course = savedCourse("콩이와 도봉천", true);
+        ReflectionTestUtils.setField(course, "coverImageUrl", "/images/courses/existing.jpg");
 
         when(walkSessionRepository.findForUpdate(WALK_ID, MEMBER_ID))
                 .thenReturn(Optional.of(session));
@@ -198,6 +199,7 @@ class WalkResultServiceTest {
 
         assertThat(response.courseId()).isEqualTo("10");
         assertThat(response.publishedAt()).isEqualTo(course.getPublishedAt());
+        assertThat(course.getCoverImageUrl()).isEqualTo("/images/courses/existing.jpg");
         verify(courseRepository, never()).save(any());
         verifyNoInteractions(walkPointRepository, entityManager);
     }
@@ -308,5 +310,20 @@ class WalkResultServiceTest {
 
         assertThat(session.getName()).isNull();
         verify(courseRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("좌표가 두 개여도 유효 이동 거리가 0m면 공개 코스를 저장하지 않는다")
+    void zeroDistance() {
+        WalkSession session = completedSession();
+        session.updateDistance(BigDecimal.ZERO);
+        when(walkSessionRepository.findForUpdate(WALK_ID, MEMBER_ID)).thenReturn(Optional.of(session));
+        when(walkPointRepository.findAllById_WalkSessionIdOrderById_SeqAsc(WALK_ID))
+                .thenReturn(List.of(point(0, 0, "37.65"), point(1, 10, "37.65")));
+
+        assertErrorCode(() -> walkResultService.saveResult(MEMBER_ID, WALK_ID,
+                new WalkResultRequest("제자리", true)), ErrorCode.UNPROCESSABLE);
+        verify(courseRepository, never()).save(any());
+        assertThat(session.getName()).isNull();
     }
 }

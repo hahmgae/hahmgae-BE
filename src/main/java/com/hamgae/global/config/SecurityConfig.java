@@ -25,7 +25,8 @@ public class SecurityConfig {
 
     // 인증 없이 접근 가능한 경로
     private static final String[] PUBLIC_PATHS = {
-            "/api/auth/**",
+            "/api/v1/auth/**",
+            "/images/**",       // 코스 커버 이미지 (static/images)
             "/swagger-ui/**",
             "/swagger-ui.html",
             "/v3/api-docs/**",

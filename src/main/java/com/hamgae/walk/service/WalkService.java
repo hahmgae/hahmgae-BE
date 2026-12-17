@@ -3,7 +3,12 @@ package com.hamgae.walk.service;
 import com.hamgae.global.exception.CustomException;
 import com.hamgae.global.exception.ErrorCode;
 import com.hamgae.course.entity.Course;
+import com.hamgae.course.service.CourseRouteService;
+import com.hamgae.walk.dto.WalkDetailResponse.ProgressResponse;
 import com.hamgae.course.repository.CourseRepository;
+import com.hamgae.dog.dto.DogSummary;
+import com.hamgae.dog.service.DogService;
+import com.hamgae.recommendation.service.WalkTypeService;
 import com.hamgae.walk.dto.*;
 import com.hamgae.walk.entity.WalkMode;
 import com.hamgae.walk.entity.WalkPoint;
@@ -28,31 +33,86 @@ public class WalkService {
     private final WalkSessionRepository walkSessionRepository;
     private final WalkPointRepository walkPointRepository;
     private final CourseRepository courseRepository;
+    private final DogService dogService;
+    private final WalkTypeService walkTypeService;
+    private final CourseProgressService courseProgressService;
+    private final CourseRouteService courseRouteService;
 
-    // 일반 지도 산책 시작
+    // 산책 시작 (GENERAL, DOG_MAP, COURSE_GUIDED)
     @Transactional
-    public WalkStartResponse startGeneral(
+    public WalkStartResponse start(
             Long memberId,
-            Long dogId,
-            String dogName,
             WalkStartRequest request
     ) {
-        if (request == null
-                || memberId == null
-                || dogId == null
-                || dogName == null
-                || dogName.isBlank()
-                || !dogId.toString().equals(request.dogId())) {
+        if (request.recommendationId() != null
+                || (request.mode() != WalkMode.COURSE_GUIDED && request.position() != null)) {
             throw new CustomException(ErrorCode.INVALID_REQUEST);
         }
 
-        if (request.mode() != WalkMode.GENERAL
-                || request.walkTypeId() != null
-                || request.followedCourseId() != null
-                || request.recommendationId() != null
-                || request.position() != null) {
-            throw new CustomException(ErrorCode.INVALID_REQUEST);
+        // 첫 조회부터 회원 행을 잠가 같은 회원의 시작 요청이 앞선 커밋을 보도록 한다.
+        walkSessionRepository.lockMemberForStart(memberId)
+                .orElseThrow(() -> new CustomException(ErrorCode.NOT_FOUND));
+
+        ProgressResponse progress = null;
+        Long walkTypeId = null;
+        Long followedCourseId = null;
+
+        switch (request.mode()) {
+
+            case GENERAL -> {
+                // 일반 지도는 유형·코스 없이 시작
+                if (request.walkTypeId() != null
+                        || request.followedCourseId() != null) {
+                    throw new CustomException(ErrorCode.INVALID_REQUEST);
+                }
+            }
+
+            case DOG_MAP -> {
+                // 유형 필수, 대표 코스를 따라가면 코스 ID 추가
+                if (request.walkTypeId() == null) {
+                    throw new CustomException(ErrorCode.INVALID_REQUEST);
+                }
+
+                walkTypeId = walkTypeService
+                        .getAvailableWalkType(parseId(request.walkTypeId()))
+                        .getId();
+
+                if (request.followedCourseId() != null) {
+                    Course course = courseRouteService.accessibleCourse(
+                            memberId,
+                            parseId(request.followedCourseId())
+                    );
+
+                    // 대표 코스는 고른 유형과 같아야 함
+                    if (!walkTypeId.equals(course.getWalkTypeId())) {
+                        throw new CustomException(ErrorCode.INVALID_REQUEST);
+                    }
+
+                    followedCourseId = course.getId();
+                }
+            }
+
+            case COURSE_GUIDED -> {
+                // 따라갈 코스 필수, 유형은 코스에서 복사
+                if (request.followedCourseId() == null || request.position() == null
+                        || request.walkTypeId() != null) {
+                    throw new CustomException(ErrorCode.INVALID_REQUEST);
+                }
+
+                Course course = courseRouteService.accessibleCourse(
+                        memberId, parseId(request.followedCourseId())
+                );
+                followedCourseId = course.getId();
+                progress = courseProgressService.start(followedCourseId, request.position());
+                walkTypeId = course.getWalkTypeId();
+            }
         }
+
+        // 본인 반려견인지 확인하고 이름 스냅샷 가져오기
+        DogSummary dog = dogService.getOwnedDog(
+                memberId,
+                parseId(request.dogId())
+        );
 
         boolean hasActiveWalk =
                 walkSessionRepository.existsByMemberIdAndStatusIn(
@@ -70,18 +130,18 @@ public class WalkService {
 
         WalkSession session = WalkSession.start(
                 memberId,
-                dogId,
-                dogName,
-                WalkMode.GENERAL,
-                null,
-                null,
+                dog.dogId(),
+                dog.name(),
+                request.mode(),
+                walkTypeId,
+                followedCourseId,
                 Instant.now()
         );
 
         WalkSession savedSession =
                 walkSessionRepository.save(session);
 
-        return WalkStartResponse.from(savedSession);
+        return WalkStartResponse.from(savedSession, progress);
     }
 
     // 산책 상태 및 결과 조회
@@ -107,6 +167,7 @@ public class WalkService {
                 session,
                 points,
                 courseId,
+                courseProgressService.progress(session, points),
                 Instant.now()
         );
     }
@@ -152,5 +213,14 @@ public class WalkService {
                 .findForUpdate(walkId, memberId)
                 .orElseThrow(() ->
                         new CustomException(ErrorCode.NOT_FOUND));
+    }
+
+    // 문자열 ID를 Long으로 변환 (숫자가 아니면 INVALID_REQUEST)
+    private Long parseId(String id) {
+        try {
+            return Long.valueOf(id);
+        } catch (NumberFormatException e) {
+            throw new CustomException(ErrorCode.INVALID_REQUEST);
+        }
     }
 }

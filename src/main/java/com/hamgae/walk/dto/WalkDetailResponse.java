@@ -6,6 +6,8 @@ import com.hamgae.walk.entity.WalkSession;
 import com.hamgae.walk.entity.WalkStatus;
 import com.hamgae.walk.util.GpsMetrics;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -54,13 +56,17 @@ public record WalkDetailResponse(
     public record ProgressResponse(
             String followedCourseId,
             BigDecimal remainingDistanceM,
-            String matchStatus
+            @Schema(description = "경로 일치 상태", allowableValues = {"ON_ROUTE", "OFF_ROUTE"})
+            String matchStatus,
+            @Schema(description = "코스 진행률(0~100%)")
+            BigDecimal progressPercent
     ) {}
 
     public static WalkDetailResponse from(
             WalkSession session,
             List<WalkPoint> points,
             Long courseId,
+            ProgressResponse progress,
             Instant now
     ) {
         return new WalkDetailResponse(
@@ -86,7 +92,7 @@ public record WalkDetailResponse(
                 GpsMetrics.validPoints(points).stream()
                         .map(PointResponse::from)
                         .toList(),
-                null
+                progress
         );
     }
 }

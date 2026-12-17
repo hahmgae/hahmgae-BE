@@ -30,8 +30,11 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class WalkGpsService {
 
+    private static final long CLOCK_SKEW_SECONDS = 30;
+
     private final WalkSessionRepository walkSessionRepository;
     private final WalkPointRepository walkPointRepository;
+    private final CourseProgressService courseProgressService;
 
     @PersistenceContext
     private EntityManager entityManager;
@@ -66,6 +69,8 @@ public class WalkGpsService {
 
         int acceptedCount = 0;
         int duplicateCount = 0;
+
+        Instant latest = Instant.now().plusSeconds(CLOCK_SKEW_SECONDS);
 
         // 새 GPS 포인트 처리
         for (WalkGpsRequest.Point input : request.points()) {
@@ -126,12 +131,11 @@ public class WalkGpsService {
                 );
             }
 
-            // 동일 구간 내 측정 시각 검증
-            if (lastPoint != null
-                    && lastPoint.getSegmentNo()
-                    == candidate.getSegmentNo()
-                    && !candidate.getRecordedAt()
-                    .isAfter(lastPoint.getRecordedAt())) {
+            // 동일 기록의 재전송은 앞에서 처리한다. 새 기록은 구간을 넘어도 시간순이어야 한다.
+            Instant recordedAt = candidate.getRecordedAt();
+            if (recordedAt.isBefore(session.getRunningSinceAt().minusSeconds(CLOCK_SKEW_SECONDS))
+                    || recordedAt.isAfter(latest)
+                    || (lastPoint != null && !recordedAt.isAfter(lastPoint.getRecordedAt()))) {
 
                 throw new CustomException(
                         ErrorCode.INVALID_REQUEST
@@ -168,7 +172,7 @@ public class WalkGpsService {
                 acceptedCount,
                 duplicateCount,
                 session.getDistanceM(),
-                null
+                courseProgressService.progress(session, points)
         );
     }
 

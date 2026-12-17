@@ -1,5 +1,6 @@
 package com.hamgae.walk.controller;
 
+import com.hamgae.global.auth.LoginMember;
 import com.hamgae.global.response.ApiResponse;
 import com.hamgae.walk.dto.WalkCompleteResponse;
 import com.hamgae.walk.dto.WalkStateResponse;
@@ -10,8 +11,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 
 import lombok.RequiredArgsConstructor;
 
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.annotation.Profile;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -19,17 +18,14 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/v1/walks")
 @RequiredArgsConstructor
-@Profile("walk-dev")
 public class WalkEndController {
 
     private final WalkEndService walkEndService;
 
-    @Value("${WALK_DEV_MEMBER_ID}")
-    private Long memberId;
-
     @Operation(summary = "종료 확인 창 열기")
     @PostMapping("/{walkId}/end-confirm")
     public ResponseEntity<ApiResponse<WalkStateResponse>> openEndConfirm(
+            @LoginMember Long memberId,
             @PathVariable("walkId") Long walkId
     ) {
         WalkStateResponse response =
@@ -51,6 +47,7 @@ public class WalkEndController {
     @Operation(summary = "종료 확인 취소")
     @PostMapping("/{walkId}/end-cancel")
     public ResponseEntity<ApiResponse<WalkStateResponse>> cancelEndConfirm(
+            @LoginMember Long memberId,
             @PathVariable("walkId") Long walkId
     ) {
         WalkStateResponse response =
@@ -72,6 +69,7 @@ public class WalkEndController {
     @Operation(summary = "산책 종료 확정")
     @PostMapping("/{walkId}/complete")
     public ResponseEntity<ApiResponse<WalkCompleteResponse>> complete(
+            @LoginMember Long memberId,
             @PathVariable("walkId") Long walkId
     ) {
         WalkCompleteResponse response =

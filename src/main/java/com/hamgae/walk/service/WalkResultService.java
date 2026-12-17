@@ -80,7 +80,7 @@ public class WalkResultService {
                         .findAllById_WalkSessionIdOrderById_SeqAsc(walkId)
         );
 
-        if (!hasValidPath(points)) {
+        if (session.getDistanceM().signum() <= 0 || !hasValidPath(points)) {
             throw new CustomException(ErrorCode.UNPROCESSABLE);
         }
 

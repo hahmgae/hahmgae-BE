@@ -1,5 +1,6 @@
 package com.hamgae.walk.controller;
 
+import com.hamgae.global.auth.LoginMember;
 import com.hamgae.global.response.ApiResponse;
 import com.hamgae.walk.dto.*;
 import com.hamgae.walk.service.WalkService;
@@ -9,8 +10,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -19,30 +18,21 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/v1/walks")
 @RequiredArgsConstructor
-@Profile("walk-dev")
 public class WalkController {
 
     private final WalkService walkService;
 
-    @Value("${WALK_DEV_MEMBER_ID}")
-    private Long memberId;
-
-    @Value("${WALK_DEV_DOG_ID}")
-    private Long dogId;
-
-    @Value("${WALK_DEV_DOG_NAME}")
-    private String dogName;
-
-    @Operation(summary = "산책 시작")
+    @Operation(summary = "산책 시작", description = "COURSE_GUIDED는 followedCourseId와 position(위도·경도)이 필수입니다. "
+            + "시작점에서 20m를 초과하면 422, 접근할 수 없는 코스는 404입니다. "
+            + "진행 정보는 COURSE_GUIDED에서만 제공합니다.")
     @PostMapping
     public ResponseEntity<ApiResponse<WalkStartResponse>> startWalk(
+            @LoginMember Long memberId,
             @Valid @RequestBody WalkStartRequest request
     ) {
         WalkStartResponse response =
-                walkService.startGeneral(
+                walkService.start(
                         memberId,
-                        dogId,
-                        dogName,
                         request
                 );
 
@@ -59,6 +49,7 @@ public class WalkController {
     @Operation(summary = "산책 상태 및 결과 조회")
     @GetMapping("/{walkId}")
     public ResponseEntity<ApiResponse<WalkDetailResponse>> getWalk(
+            @LoginMember Long memberId,
             @PathVariable("walkId") Long walkId
     ) {
         WalkDetailResponse response =
@@ -72,6 +63,7 @@ public class WalkController {
     @Operation(summary = "산책 일시정지")
     @PostMapping("/{walkId}/pause")
     public ResponseEntity<ApiResponse<WalkStateResponse>> pause(
+            @LoginMember Long memberId,
             @PathVariable("walkId") Long walkId
     ) {
         WalkStateResponse response =
@@ -85,6 +77,7 @@ public class WalkController {
     @Operation(summary = "산책 재개")
     @PostMapping("/{walkId}/resume")
     public ResponseEntity<ApiResponse<WalkStateResponse>> resume(
+            @LoginMember Long memberId,
             @PathVariable("walkId") Long walkId
     ) {
         WalkStateResponse response =
