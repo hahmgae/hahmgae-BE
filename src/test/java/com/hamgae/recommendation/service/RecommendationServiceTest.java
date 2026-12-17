@@ -111,4 +111,43 @@ class RecommendationServiceTest {
 
         verify(courseRepository, never()).findById(anyLong());
     }
+
+    @Test
+    @DisplayName("카드의 시간과 거리는 선택한 코스의 값이며 소수점 거리를 유지한다")
+    void cardUsesSelectedCourse() {
+        var selected = Course.create(1L, null, WALK_TYPE_ID, "산책길", true,
+                new BigDecimal("245.67"), 321_000L, Instant.now());
+        ReflectionTestUtils.setField(selected, "id", 10L);
+        when(walkTypeService.getWalkTypes()).thenReturn(List.of(walkType()));
+        when(courseRepository.findIdsByWalkTypeIdAndVisibility(WALK_TYPE_ID, CourseVisibility.PUBLIC))
+                .thenReturn(List.of(10L));
+        when(courseRepository.findById(10L)).thenReturn(Optional.of(selected));
+
+        var card = recommendationService.getWalkTypes().items().getFirst();
+        assertThat(card.recommendedCourse().courseId()).isEqualTo("10");
+        assertThat(card.expectedDurationS()).isEqualTo(321L);
+        assertThat(card.expectedDistanceM()).isEqualByComparingTo("245.67");
+        assertThat(card.expectedDurationS()).isEqualTo(card.recommendedCourse().expectedDurationS());
+        assertThat(card.expectedDistanceM()).isEqualTo(card.recommendedCourse().distanceM());
+    }
+
+    @Test
+    @DisplayName("후보가 없는 유형과 비활성 유형은 고정값 없이 순서대로 표시한다")
+    void cardsWithoutCourse() {
+        var disabled = WalkType.create("FOOTPRINT", "발자국길", "설명", 1500, 1600, false, 2);
+        ReflectionTestUtils.setField(disabled, "id", 2L);
+        when(walkTypeService.getWalkTypes()).thenReturn(List.of(walkType(), disabled));
+        when(courseRepository.findIdsByWalkTypeIdAndVisibility(WALK_TYPE_ID, CourseVisibility.PUBLIC))
+                .thenReturn(List.of());
+
+        var cards = recommendationService.getWalkTypes().items();
+        assertThat(cards).extracting("code").containsExactly("SNIFF", "FOOTPRINT");
+        assertThat(cards).extracting("available").containsExactly(true, false);
+        assertThat(cards).allSatisfy(card -> {
+            assertThat(card.recommendedCourse()).isNull();
+            assertThat(card.expectedDurationS()).isNull();
+            assertThat(card.expectedDistanceM()).isNull();
+        });
+        verify(courseRepository, never()).findIdsByWalkTypeIdAndVisibility(2L, CourseVisibility.PUBLIC);
+    }
 }

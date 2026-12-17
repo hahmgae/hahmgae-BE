@@ -1,5 +1,6 @@
 package com.hamgae.walk.repository;
 
+import com.hamgae.member.entity.Member;
 import com.hamgae.walk.entity.WalkSession;
 import com.hamgae.walk.entity.WalkStatus;
 import jakarta.persistence.LockModeType;
@@ -19,6 +20,10 @@ public interface WalkSessionRepository
             Long id,
             Long memberId
     );
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT m FROM Member m WHERE m.id = :memberId")
+    Optional<Member> lockMemberForStart(@Param("memberId") Long memberId);
 
     boolean existsByMemberIdAndStatusIn(
             Long memberId,

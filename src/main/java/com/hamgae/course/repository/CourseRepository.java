@@ -41,6 +41,7 @@ public interface CourseRepository
             SELECT c.id FROM Course c
             WHERE c.walkTypeId = :walkTypeId
             AND c.visibility = :visibility
+            AND c.distanceM > 0
             """)
     List<Long> findIdsByWalkTypeIdAndVisibility(
             @Param("walkTypeId") Long walkTypeId,
