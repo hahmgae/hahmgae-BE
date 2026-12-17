@@ -80,23 +80,23 @@ class AuthServiceTest {
         }
 
         @Test
-        void 비밀번호_확인이_다르면_INVALID_REQUEST() {
+        void 비밀번호_확인이_다르면_PASSWORD_CONFIRM_MISMATCH() {
             assertThatThrownBy(() -> authService.signup(signupRequest("pw1234", "different")))
                     .isInstanceOf(CustomException.class)
                     .extracting("errorCode")
-                    .isEqualTo(ErrorCode.INVALID_REQUEST);
+                    .isEqualTo(ErrorCode.PASSWORD_CONFIRM_MISMATCH);
 
             verify(memberRepository, never()).save(any());
         }
 
         @Test
-        void 아이디가_중복이면_CONFLICT() {
+        void 아이디가_중복이면_DUPLICATE_LOGIN_ID() {
             given(memberRepository.existsByLoginId("hamgae")).willReturn(true);
 
             assertThatThrownBy(() -> authService.signup(signupRequest("pw1234", "pw1234")))
                     .isInstanceOf(CustomException.class)
                     .extracting("errorCode")
-                    .isEqualTo(ErrorCode.CONFLICT);
+                    .isEqualTo(ErrorCode.DUPLICATE_LOGIN_ID);
 
             verify(memberRepository, never()).save(any());
         }
@@ -118,24 +118,24 @@ class AuthServiceTest {
         }
 
         @Test
-        void 아이디가_없으면_UNAUTHORIZED() {
+        void 아이디가_없으면_LOGIN_FAILED() {
             given(memberRepository.findByLoginId("nobody")).willReturn(Optional.empty());
 
             assertThatThrownBy(() -> authService.login(new LoginRequest("nobody", "pw1234")))
                     .isInstanceOf(CustomException.class)
                     .extracting("errorCode")
-                    .isEqualTo(ErrorCode.UNAUTHORIZED);
+                    .isEqualTo(ErrorCode.LOGIN_FAILED);
         }
 
         @Test
-        void 비밀번호가_틀리면_UNAUTHORIZED() {
+        void 비밀번호가_틀리면_LOGIN_FAILED() {
             given(memberRepository.findByLoginId("hamgae")).willReturn(Optional.of(memberWithId(1L)));
             given(passwordEncoder.matches("wrong", "hashed")).willReturn(false);
 
             assertThatThrownBy(() -> authService.login(new LoginRequest("hamgae", "wrong")))
                     .isInstanceOf(CustomException.class)
                     .extracting("errorCode")
-                    .isEqualTo(ErrorCode.UNAUTHORIZED);
+                    .isEqualTo(ErrorCode.LOGIN_FAILED);
         }
     }
 }

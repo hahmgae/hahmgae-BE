@@ -33,10 +33,10 @@ public class AuthService {
     @Transactional
     public TokenResponse signup(SignupRequest request) {
         if (!request.password().equals(request.passwordConfirm())) {
-            throw new CustomException(ErrorCode.INVALID_REQUEST);
+            throw new CustomException(ErrorCode.PASSWORD_CONFIRM_MISMATCH);
         }
         if (memberRepository.existsByLoginId(request.loginId())) {
-            throw new CustomException(ErrorCode.CONFLICT);
+            throw new CustomException(ErrorCode.DUPLICATE_LOGIN_ID);
         }
 
         Member member = saveMember(request);
@@ -51,7 +51,7 @@ public class AuthService {
     public TokenResponse login(LoginRequest request) {
         Member member = memberRepository.findByLoginId(request.loginId())
                 .filter(found -> passwordEncoder.matches(request.password(), found.getPasswordHash()))
-                .orElseThrow(() -> new CustomException(ErrorCode.UNAUTHORIZED));
+                .orElseThrow(() -> new CustomException(ErrorCode.LOGIN_FAILED));
 
         return issueToken(member.getId());
     }
@@ -65,7 +65,7 @@ public class AuthService {
             ));
         } catch (DataIntegrityViolationException e) {
             // 중복 확인 후 저장 사이에 같은 아이디가 먼저 가입된 경우 (UNIQUE 제약 위반)
-            throw new CustomException(ErrorCode.CONFLICT);
+            throw new CustomException(ErrorCode.DUPLICATE_LOGIN_ID);
         }
     }
 

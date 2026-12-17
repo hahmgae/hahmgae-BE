@@ -74,7 +74,7 @@ class CourseRatingServiceTest {
     }
 
     @Test
-    void 세션이_따라간_코스와_다르면_INVALID_REQUEST() {
+    void 세션이_따라간_코스와_다르면_RATING_COURSE_MISMATCH() {
         given(walkSessionService.getCompletedFollowSession(ME, SESSION_ID))
                 .willReturn(new CompletedFollowSession(SESSION_ID, 999L));
 
@@ -82,7 +82,7 @@ class CourseRatingServiceTest {
                 courseRatingService.rate(ME, COURSE_ID, new CourseRatingRequest(SESSION_ID, 4)))
                 .isInstanceOf(CustomException.class)
                 .extracting("errorCode")
-                .isEqualTo(ErrorCode.INVALID_REQUEST);
+                .isEqualTo(ErrorCode.RATING_COURSE_MISMATCH);
     }
 
     @Test

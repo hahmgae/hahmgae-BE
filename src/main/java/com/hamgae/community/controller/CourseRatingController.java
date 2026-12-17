@@ -26,7 +26,7 @@ public class CourseRatingController {
     @Operation(
             summary = "코스 별점 등록",
             description = "코스 따라 걷기를 완료한 뒤 별점(1~5)을 남깁니다. 같은 코스를 다시 평가하면 덮어씁니다. "
-                    + "완료된 본인 세션이 아니면 404, 세션이 따라간 코스와 다르면 400"
+                    + "완료된 본인 세션이 아니면 404, 세션이 따라간 코스와 다르면 400 RATING_COURSE_MISMATCH"
     )
     @PutMapping("/{courseId}/rating")
     public ApiResponse<CourseRatingResponse> rate(

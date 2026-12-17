@@ -27,7 +27,7 @@ public class AuthController {
     @Operation(
             summary = "회원가입",
             description = "회원과 반려견을 함께 등록하고 액세스 토큰을 발급합니다. "
-                    + "아이디 중복 시 409, 비밀번호 확인 불일치 시 400"
+                    + "아이디 중복 시 409 DUPLICATE_LOGIN_ID, 비밀번호 확인 불일치 시 400 PASSWORD_CONFIRM_MISMATCH"
     )
     @PostMapping("/signup")
     public ResponseEntity<ApiResponse<TokenResponse>> signup(@RequestBody @Valid SignupRequest request) {
@@ -38,7 +38,7 @@ public class AuthController {
 
     @Operation(
             summary = "로그인",
-            description = "아이디·비밀번호가 맞으면 액세스 토큰을 발급합니다. 실패 시 401"
+            description = "아이디·비밀번호가 맞으면 액세스 토큰을 발급합니다. 실패 시 401 LOGIN_FAILED"
     )
     @PostMapping("/login")
     public ApiResponse<TokenResponse> login(@RequestBody @Valid LoginRequest request) {
