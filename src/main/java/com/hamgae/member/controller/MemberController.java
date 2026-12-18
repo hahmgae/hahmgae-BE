@@ -8,7 +8,9 @@ import com.hamgae.dog.service.DogService;
 import com.hamgae.global.auth.LoginMember;
 import com.hamgae.global.response.ApiResponse;
 import com.hamgae.member.dto.MyPageResponse;
+import com.hamgae.member.dto.WalkStatsResponse;
 import com.hamgae.member.service.MemberService;
+import com.hamgae.member.service.WalkStatsService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -29,6 +31,7 @@ public class MemberController {
     private final MemberService memberService;
     private final DogService dogService;
     private final LikedCourseService likedCourseService;
+    private final WalkStatsService walkStatsService;
 
     @Operation(summary = "마이페이지 조회", description = "회원 이름과 반려견 정보(이름, 크기)를 반환합니다.")
     @GetMapping
@@ -58,5 +61,15 @@ public class MemberController {
             @RequestParam(defaultValue = "20") int size
     ) {
         return ApiResponse.success(likedCourseService.getLikedCourses(memberId, cursor, size));
+    }
+
+    @Operation(
+            summary = "산책 기록 통계",
+            description = "완료된 산책의 총 횟수, 총 거리(m), 총 시간(초)을 반환합니다. "
+                    + "진행 중·일시정지 산책은 제외하고, 시간은 일시정지 시간을 뺀 실제 산책 시간입니다."
+    )
+    @GetMapping("/walk-stats")
+    public ApiResponse<WalkStatsResponse> getWalkStats(@LoginMember Long memberId) {
+        return ApiResponse.success(walkStatsService.getWalkStats(memberId));
     }
 }
