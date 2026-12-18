@@ -17,12 +17,13 @@ public record LikedCourseRow(
         Long walkTypeId,
         Instant publishedAt,
         String authorName,
+        String authorDogName,
         Instant likedAt
 ) {
     public CourseCardResponse toCard() {
         CourseCardRow row = new CourseCardRow(
                 courseId, name, coverImageUrl, expectedDurationS, distanceM,
-                likeCount, walkTypeId, publishedAt, authorName
+                likeCount, walkTypeId, publishedAt, authorName, authorDogName
         );
         return CourseCardResponse.of(row, true);
     }
