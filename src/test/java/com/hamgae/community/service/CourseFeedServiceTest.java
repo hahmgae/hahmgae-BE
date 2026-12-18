@@ -16,6 +16,9 @@ import com.hamgae.community.repository.CourseFeedRepository;
 import com.hamgae.community.repository.CourseLikeRepository;
 import com.hamgae.course.entity.Course;
 import com.hamgae.course.repository.CourseRepository;
+import com.hamgae.dog.entity.Dog;
+import com.hamgae.dog.entity.DogSize;
+import com.hamgae.dog.repository.DogRepository;
 import com.hamgae.global.exception.CustomException;
 import com.hamgae.global.exception.ErrorCode;
 import com.hamgae.member.entity.Member;
@@ -51,12 +54,15 @@ class CourseFeedServiceTest {
     @Mock
     private MemberRepository memberRepository;
 
+    @Mock
+    private DogRepository dogRepository;
+
     @InjectMocks
     private CourseFeedService courseFeedService;
 
     private static CourseCardRow row(long id, int likeCount) {
         return new CourseCardRow(id, "코스" + id, null, 1800, BigDecimal.valueOf(1200), likeCount,
-                null, Instant.ofEpochMilli(1_000_000L + id), "작성자");
+                null, Instant.ofEpochMilli(1_000_000L + id), "작성자", "콩이");
     }
 
     private static Course course(Long id, Long authorId, boolean isPublic) {
@@ -81,6 +87,7 @@ class CourseFeedServiceTest {
             assertThat(result.courses()).hasSize(2);
             assertThat(result.hasNext()).isTrue();
             assertThat(result.courses().get(1).liked()).isTrue();
+            assertThat(result.courses().get(0).authorDogName()).isEqualTo("콩이");
             assertThat(FeedCursor.decode(result.nextCursor())).isEqualTo(new FeedCursor(5, 2));
         }
 
@@ -106,12 +113,29 @@ class CourseFeedServiceTest {
             given(courseRepository.findById(10L)).willReturn(Optional.of(course(10L, OTHER, true)));
             given(memberRepository.findById(OTHER))
                     .willReturn(Optional.of(Member.create("other", "hashed", "다른사람")));
+            given(dogRepository.findByMemberId(OTHER))
+                    .willReturn(Optional.of(Dog.create(OTHER, "콩이", DogSize.MEDIUM)));
             given(courseLikeRepository.existsById(new CourseLikeId(ME, 10L))).willReturn(false);
 
             CourseDetailResponse result = courseFeedService.getDetail(ME, 10L);
 
             assertThat(result.authorName()).isEqualTo("다른사람");
+            assertThat(result.authorDogName()).isEqualTo("콩이");
             assertThat(result.mine()).isFalse();
+        }
+
+        @Test
+        void 작성자_반려견이_없으면_반려견_이름은_null() {
+            given(courseRepository.findById(10L)).willReturn(Optional.of(course(10L, OTHER, true)));
+            given(memberRepository.findById(OTHER))
+                    .willReturn(Optional.of(Member.create("hamgae-system", "hashed", "함개")));
+            given(dogRepository.findByMemberId(OTHER)).willReturn(Optional.empty());
+            given(courseLikeRepository.existsById(new CourseLikeId(ME, 10L))).willReturn(false);
+
+            CourseDetailResponse result = courseFeedService.getDetail(ME, 10L);
+
+            assertThat(result.authorName()).isEqualTo("함개");
+            assertThat(result.authorDogName()).isNull();
         }
 
         @Test
@@ -119,6 +143,8 @@ class CourseFeedServiceTest {
             given(courseRepository.findById(10L)).willReturn(Optional.of(course(10L, ME, false)));
             given(memberRepository.findById(ME))
                     .willReturn(Optional.of(Member.create("me", "hashed", "나")));
+            given(dogRepository.findByMemberId(ME))
+                    .willReturn(Optional.of(Dog.create(ME, "보리", DogSize.SMALL)));
             given(courseLikeRepository.existsById(new CourseLikeId(ME, 10L))).willReturn(false);
 
             CourseDetailResponse result = courseFeedService.getDetail(ME, 10L);
