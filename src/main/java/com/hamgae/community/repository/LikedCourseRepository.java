@@ -22,11 +22,12 @@ public interface LikedCourseRepository extends Repository<CourseLike, CourseLike
     String SELECT_LIKED_CARDS = """
             select new com.hamgae.community.dto.LikedCourseRow(
                 c.id, c.name, c.coverImageUrl, c.expectedDurationS, c.distanceM,
-                c.likeCount, c.walkTypeId, c.publishedAt, m.name, l.createdAt
+                c.likeCount, c.walkTypeId, c.publishedAt, m.name, d.name, l.createdAt
             )
             from CourseLike l
             join Course c on c.id = l.id.courseId
             join Member m on m.id = c.authorId
+            left join Dog d on d.memberId = c.authorId
             where l.id.memberId = :memberId
               and (c.visibility = com.hamgae.course.entity.CourseVisibility.PUBLIC
                    or c.authorId = :memberId)

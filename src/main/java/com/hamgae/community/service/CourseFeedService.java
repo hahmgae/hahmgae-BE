@@ -11,6 +11,8 @@ import com.hamgae.community.repository.CourseLikeRepository;
 import com.hamgae.course.entity.Course;
 import com.hamgae.course.entity.CourseVisibility;
 import com.hamgae.course.repository.CourseRepository;
+import com.hamgae.dog.entity.Dog;
+import com.hamgae.dog.repository.DogRepository;
 import com.hamgae.global.exception.CustomException;
 import com.hamgae.global.exception.ErrorCode;
 import com.hamgae.member.entity.Member;
@@ -36,6 +38,7 @@ public class CourseFeedService {
     private final CourseLikeRepository courseLikeRepository;
     private final CourseRepository courseRepository;
     private final MemberRepository memberRepository;
+    private final DogRepository dogRepository;
 
     /**
      * 공개 코스 목록 (커서 기반 페이지네이션)
@@ -83,10 +86,13 @@ public class CourseFeedService {
         String authorName = memberRepository.findById(course.getAuthorId())
                 .map(Member::getName)
                 .orElse(null);
+        String authorDogName = dogRepository.findByMemberId(course.getAuthorId())
+                .map(Dog::getName)
+                .orElse(null);
         boolean liked = courseLikeRepository.existsById(new CourseLikeId(memberId, courseId));
         boolean mine = course.getAuthorId().equals(memberId);
 
-        return CourseDetailResponse.of(course, authorName, liked, mine);
+        return CourseDetailResponse.of(course, authorName, authorDogName, liked, mine);
     }
 
     private FeedCursor toCursor(CourseSort sort, CourseCardRow last) {

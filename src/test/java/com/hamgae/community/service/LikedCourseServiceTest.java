@@ -36,7 +36,7 @@ class LikedCourseServiceTest {
 
     private static LikedCourseRow row(long id, long likedAtMilli) {
         return new LikedCourseRow(id, "코스" + id, null, 1800, BigDecimal.valueOf(1200), 3,
-                null, Instant.ofEpochMilli(1_000L), "작성자", Instant.ofEpochMilli(likedAtMilli));
+                null, Instant.ofEpochMilli(1_000L), "작성자", "콩이", Instant.ofEpochMilli(likedAtMilli));
     }
 
     @Test
