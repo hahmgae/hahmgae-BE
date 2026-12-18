@@ -69,7 +69,8 @@ public class SecurityConfig {
         CorsConfiguration config = new CorsConfiguration();
         config.setAllowedOrigins(corsProperties.allowedOrigins());
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-        config.setAllowedHeaders(List.of("Authorization", "Content-Type"));
+        // ngrok-skip-browser-warning: 로컬 서버를 ngrok으로 공유할 때 경고 페이지를 건너뛰기 위한 헤더
+        config.setAllowedHeaders(List.of("Authorization", "Content-Type", "ngrok-skip-browser-warning"));
         config.setAllowCredentials(false); // 쿠키 없이 Authorization 헤더로 JWT 전달
         config.setMaxAge(3600L);           // preflight 결과 1시간 캐시
 
