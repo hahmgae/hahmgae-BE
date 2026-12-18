@@ -37,11 +37,11 @@ class CourseCoverImagesTest {
         Course course = course(true);
         ReflectionTestUtils.setField(course, "coverImageUrl", stored);
         CourseCardRow row = new CourseCardRow(1L, course.getName(), stored, 10L,
-                BigDecimal.TEN, 0, null, Instant.EPOCH, "작성자");
+                BigDecimal.TEN, 0, null, Instant.EPOCH, "작성자", "콩이");
 
         String expected = stored == null || stored.isBlank() ? "/images/courses/dobong-1.jpg" : stored;
         assertThat(CourseCardResponse.of(row, false).coverImageUrl()).isEqualTo(expected);
-        assertThat(CourseDetailResponse.of(course, "작성자", false, true).coverImageUrl())
+        assertThat(CourseDetailResponse.of(course, "작성자", "콩이", false, true).coverImageUrl())
                 .isEqualTo(expected);
         assertThat(course.getCoverImageUrl()).isEqualTo(stored);
     }
