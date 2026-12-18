@@ -55,11 +55,21 @@ public class CourseLikeService {
 
     /**
      * 좋아요 취소: 누르지 않았으면 아무것도 하지 않음.
-     * (좋아요한 뒤 코스가 비공개로 바뀌어도 취소는 가능)
+     * - 좋아요한 뒤 코스가 비공개로 바뀌어도 취소는 가능
+     * - 좋아요를 누른 적 없는 회원에게 남의 비공개 코스는 없는 코스처럼 NOT_FOUND
+     *   (코스 존재 여부·좋아요 수가 노출되지 않도록)
      */
     public CourseLikeResponse unlike(Long memberId, Long courseId) {
+        Course course = courseRepository.findById(courseId)
+                .orElseThrow(() -> new CustomException(ErrorCode.NOT_FOUND));
+
         CourseLikeId likeId = new CourseLikeId(memberId, courseId);
-        if (courseLikeRepository.existsById(likeId)) {
+        boolean liked = courseLikeRepository.existsById(likeId);
+        if (!liked && !course.isAccessibleBy(memberId)) {
+            throw new CustomException(ErrorCode.NOT_FOUND);
+        }
+
+        if (liked) {
             courseLikeRepository.deleteById(likeId);
             courseLikeRepository.flush();
             courseService.decreaseLikeCount(courseId);
