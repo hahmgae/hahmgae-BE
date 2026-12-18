@@ -11,7 +11,7 @@ public record WalkTypeListResponse(
 
 ) {
     public record Item(
-            String walkTypeId,
+            Long walkTypeId,
             String code,
             String name,
             String description,
@@ -22,7 +22,7 @@ public record WalkTypeListResponse(
     ) {
         public static Item from(WalkType walkType, RecommendedCourseResponse.CourseItem course) {
             return new Item(
-                    walkType.getId().toString(),
+                    walkType.getId(),
                     walkType.getCode(),
                     walkType.getName(),
                     walkType.getDescription(),

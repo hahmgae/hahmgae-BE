@@ -121,7 +121,7 @@ class CourseStartPointServiceTest {
                 AUTHOR_ID, COURSE_ID, 37.65, 127.016
         );
 
-        assertThat(response.courseId()).isEqualTo("10");
+        assertThat(response.courseId()).isEqualTo(10L);
     }
     @ParameterizedTest
     @CsvSource({"19.99,true", "20,true", "20.01,false"})

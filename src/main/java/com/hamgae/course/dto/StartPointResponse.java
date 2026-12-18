@@ -5,7 +5,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import java.math.BigDecimal;
 
 public record StartPointResponse(
-        String courseId,
+        Long courseId,
         Point startPoint,
         @Schema(description = "시작점까지 직선거리(m), 정수 반올림")
         int distanceM,

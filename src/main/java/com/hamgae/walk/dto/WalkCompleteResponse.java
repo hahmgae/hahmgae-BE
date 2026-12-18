@@ -8,7 +8,7 @@ import java.time.Instant;
 
 public record WalkCompleteResponse(
 
-        String walkId,
+        Long walkId,
         WalkStatus status,
         int segmentNo,
         long activeDurationMs,
@@ -17,14 +17,14 @@ public record WalkCompleteResponse(
         BigDecimal distanceM,
         BigDecimal avgSpeedMps,
         String name,
-        String courseId
+        Long courseId
 
 ) {
     public static WalkCompleteResponse from(
             WalkSession session
     ) {
         return new WalkCompleteResponse(
-                session.getId().toString(),
+                session.getId(),
                 session.getStatus(),
                 session.getActiveSegmentNo(),
                 session.getActiveDurationMs(),

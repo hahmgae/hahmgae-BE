@@ -14,7 +14,7 @@ import java.util.List;
 
 public record WalkDetailResponse(
 
-        String walkId,
+        Long walkId,
         WalkStatus status,
         int segmentNo,
         long activeDurationMs,
@@ -22,12 +22,12 @@ public record WalkDetailResponse(
         WalkMode mode,
         String dogName,
         String name,
-        String courseId,
+        Long courseId,
         Instant startedAt,
         Instant endedAt,
         BigDecimal distanceM,
         BigDecimal avgSpeedMps,
-        String followedCourseId,
+        Long followedCourseId,
         List<PointResponse> points,
         ProgressResponse progress
 
@@ -54,7 +54,7 @@ public record WalkDetailResponse(
     }
 
     public record ProgressResponse(
-            String followedCourseId,
+            Long followedCourseId,
             BigDecimal remainingDistanceM,
             @Schema(description = "경로 일치 상태", allowableValues = {"ON_ROUTE", "OFF_ROUTE"})
             String matchStatus,
@@ -70,7 +70,7 @@ public record WalkDetailResponse(
             Instant now
     ) {
         return new WalkDetailResponse(
-                session.getId().toString(),
+                session.getId(),
                 session.getStatus(),
                 session.getActiveSegmentNo(),
                 session.activeDurationAt(now),
@@ -78,16 +78,12 @@ public record WalkDetailResponse(
                 session.getMode(),
                 session.getDogNameSnapshot(),
                 session.getName(),
-                courseId == null
-                        ? null
-                        : courseId.toString(),
+                courseId,
                 session.getStartedAt(),
                 session.getEndedAt(),
                 session.getDistanceM(),
                 session.getAvgSpeedMps(),
-                session.getFollowedCourseId() == null
-                        ? null
-                        : session.getFollowedCourseId().toString(),
+                session.getFollowedCourseId(),
                 // 오차가 크거나 튄 좌표는 경로에서 제외
                 GpsMetrics.validPoints(points).stream()
                         .map(PointResponse::from)
