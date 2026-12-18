@@ -113,6 +113,35 @@ class CourseProgressTest {
     }
 
     @Test
+    @DisplayName("11m에서 22m까지 걷고 시작점으로 복귀한 뒤 전체 111m를 걸으면 완주한다")
+    void returnToStartAfterPartialProgress() {
+        var path = straightCourse(11);
+        var points = new ArrayList<>(List.of(walk(0, 37.6501), walk(1, 37.6502), walk(2, 37.65)));
+        assertThat(CourseProgress.calculate(path, points).progressPercent()).isEqualByComparingTo("10");
+        for (int i = 1; i <= 10; i++) {
+            points.add(walk(i + 2, 37.65 + STEP * i));
+            assertThat(CourseProgress.calculate(path, points).progressPercent())
+                    .isEqualByComparingTo(BigDecimal.valueOf(i * 10));
+        }
+        assertThat(CourseProgress.calculate(path, points).remainingDistanceM()).isZero();
+    }
+
+    @Test
+    @DisplayName("같은 길을 30m 이상 되돌아가도 경로 위에 있고 이전 진행률을 유지한다")
+    void reverseOnEarlierEdges() {
+        var path = straightCourse(11);
+        var points = new ArrayList<>(List.of(walk(0, 37.65), walk(1, 37.6507)));
+        for (int i = 6; i >= 0; i--) {
+            points.add(walk(points.size(), 37.65 + STEP * i));
+            var result = CourseProgress.calculate(path, points);
+            assertThat(result.matchStatus()).isEqualTo("ON_ROUTE");
+            assertThat(result.progressPercent()).isEqualByComparingTo("70");
+        }
+        points.add(walk(points.size(), 37.651));
+        assertThat(CourseProgress.calculate(path, points).progressPercent()).isEqualByComparingTo("100");
+    }
+
+    @Test
     @DisplayName("뒤로 돌아가도 진행 지점은 앞으로만 간다")
     void neverGoesBack() {
         List<CoursePoint> course = straightCourse(11);
