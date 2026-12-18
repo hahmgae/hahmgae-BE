@@ -164,7 +164,7 @@ public class WalkGpsService {
                 GpsMetrics.currentSpeedMps(session, points);
 
         return new WalkGpsResponse(
-                session.getId().toString(),
+                session.getId(),
                 session.getStatus(),
                 session.getActiveSegmentNo(),
                 session.activeDurationAt(Instant.now()),

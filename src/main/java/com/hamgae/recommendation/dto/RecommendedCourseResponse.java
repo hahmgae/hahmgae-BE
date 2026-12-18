@@ -7,12 +7,12 @@ import java.math.BigDecimal;
 
 public record RecommendedCourseResponse(
 
-        String walkTypeId,
+        Long walkTypeId,
         CourseItem course
 
 ) {
     public record CourseItem(
-            String courseId,
+            Long courseId,
             String name,
             long expectedDurationS,
             BigDecimal distanceM
@@ -23,9 +23,9 @@ public record RecommendedCourseResponse(
             Course course
     ) {
         return new RecommendedCourseResponse(
-                walkType.getId().toString(),
+                walkType.getId(),
                 new CourseItem(
-                        course.getId().toString(),
+                        course.getId(),
                         course.getName(),
                         course.getExpectedDurationS(),
                         course.getDistanceM()

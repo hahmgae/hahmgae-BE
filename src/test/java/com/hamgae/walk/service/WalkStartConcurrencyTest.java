@@ -4,6 +4,7 @@ import com.hamgae.dog.entity.Dog;
 import com.hamgae.dog.entity.DogSize;
 import com.hamgae.dog.repository.DogRepository;
 import com.hamgae.global.exception.CustomException;
+import com.hamgae.global.exception.ErrorCode;
 import com.hamgae.member.entity.Member;
 import com.hamgae.member.repository.MemberRepository;
 import com.hamgae.walk.dto.WalkStartRequest;
@@ -14,6 +15,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
+import java.util.Arrays;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CyclicBarrier;
@@ -35,27 +38,27 @@ class WalkStartConcurrencyTest {
     void simultaneousStarts() throws Exception {
         Long owner = members.save(Member.create(UUID.randomUUID().toString(), "test", "회원")).getId();
         Long dogId = dogs.save(Dog.create(owner, "강아지", DogSize.SMALL)).getId();
-        var request = new WalkStartRequest(dogId.toString(), WalkMode.GENERAL, null, null, null, null);
+        var request = new WalkStartRequest(dogId, WalkMode.GENERAL, null, null, null, null);
         var barrier = new CyclicBarrier(2);
-        Callable<String> start = () -> {
+        Callable<Long> start = () -> {
             barrier.await(5, TimeUnit.SECONDS);
             try {
                 return walks.start(owner, request).walkId();
             } catch (CustomException ex) {
-                return ex.getErrorCode().name();
+                assertThat(ex.getErrorCode()).isEqualTo(ErrorCode.CONFLICT);
+                return null;
             }
         };
 
         try (var pool = Executors.newFixedThreadPool(2)) {
             var first = pool.submit(start);
             var second = pool.submit(start);
-            var results = java.util.List.of(first.get(10, TimeUnit.SECONDS), second.get(10, TimeUnit.SECONDS));
+            var results = Arrays.asList(first.get(10, TimeUnit.SECONDS), second.get(10, TimeUnit.SECONDS));
             try {
-                assertThat(results).containsOnlyOnce("CONFLICT");
-                assertThat(results.stream().filter(id -> id.matches("[0-9]+")).count()).isOne();
+                assertThat(results).containsOnlyOnce((Long) null);
+                assertThat(results).filteredOn(Objects::nonNull).hasSize(1);
             } finally {
-                results.stream().filter(id -> id.matches("[0-9]+")).map(Long::valueOf)
-                        .forEach(sessions::deleteById);
+                results.stream().filter(Objects::nonNull).forEach(sessions::deleteById);
             }
         } finally {
             dogs.deleteById(dogId);

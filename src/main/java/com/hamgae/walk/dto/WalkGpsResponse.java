@@ -6,7 +6,7 @@ import java.math.BigDecimal;
 
 public record WalkGpsResponse(
 
-        String walkId,
+        Long walkId,
         WalkStatus status,
         int segmentNo,
         long activeDurationMs,

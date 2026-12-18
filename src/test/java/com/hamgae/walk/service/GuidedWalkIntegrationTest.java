@@ -50,12 +50,12 @@ class GuidedWalkIntegrationTest {
     private Instant recordedAt;
     private Long owner;
     private Long courseId;
-    private String dogId;
+    private Long dogId;
 
     @BeforeEach
     void setup() {
         owner = members.save(Member.create(UUID.randomUUID().toString(), "test", "회원")).getId();
-        dogId = dogs.save(Dog.create(owner, "강아지", DogSize.SMALL)).getId().toString();
+        dogId = dogs.save(Dog.create(owner, "강아지", DogSize.SMALL)).getId();
         courseId = courses.save(Course.create(owner, null, null, "비공개", false,
                 BigDecimal.valueOf(111), 90000L, Instant.now())).getId();
         points.save(CoursePoint.create(courseId, 9, 1, BigDecimal.valueOf(37.001), BigDecimal.ZERO));
@@ -63,7 +63,7 @@ class GuidedWalkIntegrationTest {
     }
 
     private WalkStartRequest request(Double lat) {
-        return new WalkStartRequest(dogId, WalkMode.COURSE_GUIDED, null, courseId.toString(),
+        return new WalkStartRequest(dogId, WalkMode.COURSE_GUIDED, null, courseId,
                 null, lat == null ? null : new WalkStartRequest.Position(lat, 0.0));
     }
 
@@ -75,6 +75,14 @@ class GuidedWalkIntegrationTest {
                 .isInstanceOf(CustomException.class).extracting("errorCode").isEqualTo(ErrorCode.NOT_FOUND);
         assertThatThrownBy(() -> walks.start(owner + 1, request(37.0)))
                 .isInstanceOf(CustomException.class).extracting("errorCode").isEqualTo(ErrorCode.NOT_FOUND);
+    }
+
+    @Test
+    @DisplayName("사용하지 않는 recommendationId를 보내면 산책 시작을 거절한다")
+    void rejectRecommendationId() {
+        var request = new WalkStartRequest(dogId, WalkMode.GENERAL, null, null, "legacy", null);
+        assertThatThrownBy(() -> walks.start(owner, request))
+                .isInstanceOf(CustomException.class).extracting("errorCode").isEqualTo(ErrorCode.INVALID_REQUEST);
     }
 
     @Test
@@ -97,7 +105,8 @@ class GuidedWalkIntegrationTest {
     void guidedWalk() {
         var start = walks.start(owner, request(37.00017));
         recordedAt = start.startedAt().minusSeconds(21);
-        Long id = Long.valueOf(start.walkId());
+        Long id = start.walkId();
+        assertThat(start.progress().followedCourseId()).isEqualTo(courseId);
         assertThat(start.progress().progressPercent()).isZero();
         var upload = new WalkGpsRequest(List.of(point(0, 1, 37, 3),
                 point(1, 1, 37.0005, 3), point(2, 1, 37.001, 31), point(3, 1, 38, 3)));
@@ -122,7 +131,7 @@ class GuidedWalkIntegrationTest {
     void clockSkew() {
         var start = walks.start(owner, request(37.0));
         recordedAt = start.startedAt().minusSeconds(30);
-        Long id = Long.valueOf(start.walkId());
+        Long id = start.walkId();
         gps.uploadPoints(owner, id, new WalkGpsRequest(List.of(point(0, 1, 37, 3))));
         recordedAt = start.startedAt().plusSeconds(23);
         assertThat(gps.uploadPoints(owner, id, new WalkGpsRequest(List.of(point(1, 1, 37, 3))))
@@ -133,7 +142,7 @@ class GuidedWalkIntegrationTest {
     @DisplayName("허용 범위를 벗어난 과거와 미래 GPS는 거절한다")
     void unrelatedTimestamps() {
         var start = walks.start(owner, request(37.0));
-        Long id = Long.valueOf(start.walkId());
+        Long id = start.walkId();
         for (int offset : List.of(-31, 120)) {
             recordedAt = start.startedAt().plusSeconds(offset);
             var upload = new WalkGpsRequest(List.of(point(0, 1, 37, 3)));
@@ -147,7 +156,7 @@ class GuidedWalkIntegrationTest {
     @DisplayName("재개 후 직전 구간보다 이른 GPS는 거절하고 기존 기록 재전송은 허용한다")
     void reversedAfterResume() {
         var start = walks.start(owner, request(37.0));
-        Long id = Long.valueOf(start.walkId());
+        Long id = start.walkId();
         recordedAt = start.startedAt();
         var first = new WalkGpsRequest(List.of(point(0, 1, 37, 3)));
         gps.uploadPoints(owner, id, first);

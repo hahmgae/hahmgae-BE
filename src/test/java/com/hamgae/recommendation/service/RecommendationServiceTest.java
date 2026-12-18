@@ -72,8 +72,8 @@ class RecommendationServiceTest {
         RecommendedCourseResponse response =
                 recommendationService.recommend(WALK_TYPE_ID, null);
 
-        assertThat(response.walkTypeId()).isEqualTo("1");
-        assertThat(response.course().courseId()).isEqualTo("10");
+        assertThat(response.walkTypeId()).isEqualTo(1L);
+        assertThat(response.course().courseId()).isEqualTo(10L);
         assertThat(response.course().expectedDurationS()).isEqualTo(1920L);
     }
 
@@ -91,7 +91,7 @@ class RecommendationServiceTest {
         RecommendedCourseResponse response =
                 recommendationService.recommend(WALK_TYPE_ID, 10L);
 
-        assertThat(response.course().courseId()).isEqualTo("11");
+        assertThat(response.course().courseId()).isEqualTo(11L);
     }
 
     @Test
@@ -124,7 +124,7 @@ class RecommendationServiceTest {
         when(courseRepository.findById(10L)).thenReturn(Optional.of(selected));
 
         var card = recommendationService.getWalkTypes().items().getFirst();
-        assertThat(card.recommendedCourse().courseId()).isEqualTo("10");
+        assertThat(card.recommendedCourse().courseId()).isEqualTo(10L);
         assertThat(card.expectedDurationS()).isEqualTo(321L);
         assertThat(card.expectedDistanceM()).isEqualByComparingTo("245.67");
         assertThat(card.expectedDurationS()).isEqualTo(card.recommendedCourse().expectedDurationS());

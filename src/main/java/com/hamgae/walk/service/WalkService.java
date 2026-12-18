@@ -74,13 +74,13 @@ public class WalkService {
                 }
 
                 walkTypeId = walkTypeService
-                        .getAvailableWalkType(parseId(request.walkTypeId()))
+                        .getAvailableWalkType(request.walkTypeId())
                         .getId();
 
                 if (request.followedCourseId() != null) {
                     Course course = courseRouteService.accessibleCourse(
                             memberId,
-                            parseId(request.followedCourseId())
+                            request.followedCourseId()
                     );
 
                     // 대표 코스는 고른 유형과 같아야 함
@@ -100,7 +100,7 @@ public class WalkService {
                 }
 
                 Course course = courseRouteService.accessibleCourse(
-                        memberId, parseId(request.followedCourseId())
+                        memberId, request.followedCourseId()
                 );
                 followedCourseId = course.getId();
                 progress = courseProgressService.start(followedCourseId, request.position());
@@ -111,7 +111,7 @@ public class WalkService {
         // 본인 반려견인지 확인하고 이름 스냅샷 가져오기
         DogSummary dog = dogService.getOwnedDog(
                 memberId,
-                parseId(request.dogId())
+                request.dogId()
         );
 
         boolean hasActiveWalk =
@@ -213,14 +213,5 @@ public class WalkService {
                 .findForUpdate(walkId, memberId)
                 .orElseThrow(() ->
                         new CustomException(ErrorCode.NOT_FOUND));
-    }
-
-    // 문자열 ID를 Long으로 변환 (숫자가 아니면 INVALID_REQUEST)
-    private Long parseId(String id) {
-        try {
-            return Long.valueOf(id);
-        } catch (NumberFormatException e) {
-            throw new CustomException(ErrorCode.INVALID_REQUEST);
-        }
     }
 }

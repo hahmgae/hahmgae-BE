@@ -65,7 +65,7 @@ public class WalkSession {
     @Column(nullable = false)
     private long activeDurationMs;
 
-    @Column(nullable = false, precision = 11, scale = 2)
+    @Column(name = "distance_m", nullable = false, precision = 11, scale = 2)
     private BigDecimal distanceM = BigDecimal.ZERO;
 
     @Column(precision = 8, scale = 3)

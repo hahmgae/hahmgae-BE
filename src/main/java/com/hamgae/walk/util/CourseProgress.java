@@ -69,7 +69,7 @@ public final class CourseProgress {
             }
         }
 
-        return new ProgressResponse(path.getFirst().getId().getCourseId().toString(),
+        return new ProgressResponse(path.getFirst().getId().getCourseId(),
                 rounded(Math.max(0, total - progress)), onRoute ? "ON_ROUTE" : "OFF_ROUTE",
                 rounded(total == 0 ? 0 : progress * 100 / total));
     }
