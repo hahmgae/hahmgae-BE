@@ -33,10 +33,10 @@ public class RecommendationService {
     }
 
     private WalkTypeListResponse.Item toCard(WalkType walkType) {
-        var course = walkType.isAvailable()
-                ? selectCourse(walkType, null).map(RecommendedCourseResponse::course).orElse(null)
+        var recommendation = walkType.isAvailable()
+                ? selectCourse(walkType, null).orElse(null)
                 : null;
-        return WalkTypeListResponse.Item.from(walkType, course);
+        return WalkTypeListResponse.Item.from(walkType, recommendation);
     }
 
     // 유형의 공개 코스 중 1개를 무작위 추천
@@ -53,19 +53,20 @@ public class RecommendationService {
     }
 
     private Optional<RecommendedCourseResponse> selectCourse(WalkType walkType, Long excludeCourseId) {
-        List<Long> candidates = courseRepository
+        List<Long> eligibleIds = courseRepository
                 .findIdsByWalkTypeIdAndVisibility(
                         walkType.getId(),
                         CourseVisibility.PUBLIC
-                )
-                .stream()
-                .filter(id -> !id.equals(excludeCourseId))
-                .toList();
-
-        // 추천할 코스가 없음
-        if (candidates.isEmpty()) {
+                );
+        if (eligibleIds.isEmpty()) {
             return Optional.empty();
         }
+
+        // 유효한 후보가 하나뿐이면 제외 요청이 와도 그 코스를 유지한다.
+        boolean hasOtherCourse = eligibleIds.size() > 1;
+        List<Long> candidates = hasOtherCourse && excludeCourseId != null
+                ? eligibleIds.stream().filter(id -> !id.equals(excludeCourseId)).toList()
+                : eligibleIds;
 
         Long courseId = candidates.get(
                 ThreadLocalRandom.current().nextInt(candidates.size())
@@ -75,6 +76,6 @@ public class RecommendationService {
                 .orElseThrow(() ->
                         new CustomException(ErrorCode.NOT_FOUND));
 
-        return Optional.of(RecommendedCourseResponse.of(walkType, course));
+        return Optional.of(RecommendedCourseResponse.of(walkType, course, hasOtherCourse));
     }
 }

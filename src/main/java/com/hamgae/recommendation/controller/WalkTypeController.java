@@ -25,6 +25,7 @@ public class WalkTypeController {
             summary = "산책 유형 카드",
             description = "유형별 추천 코스를 포함합니다. 카드 선택 시 recommendedCourse.courseId를 그대로 사용합니다. "
                     + "expectedDurationS(초)와 expectedDistanceM(m)는 해당 코스의 값입니다. "
+                    + "유효한 코스가 2개 이상이면 hasOtherCourse가 true입니다. "
                     + "비활성 유형 또는 추천 후보가 없으면 추천 코스와 시간·거리는 null입니다."
     )
     @GetMapping
@@ -43,6 +44,8 @@ public class WalkTypeController {
             summary = "대표 코스 추천",
             description = "유형의 공개 코스 중 1개를 무작위로 추천합니다. "
                     + "다시 추천은 excludeCourseId에 처음 코스를 넣어 한 번 더 호출합니다. "
+                    + "유일한 후보가 기존 코스이면 같은 코스를 200으로 반환합니다. "
+                    + "hasOtherCourse는 반환한 코스 외에 유효한 후보가 있는지 나타냅니다. "
                     + "유형이 없으면 404, 지원하지 않는 유형이거나 추천할 코스가 없으면 422"
     )
     @GetMapping("/{walkTypeId}/recommended-course")
