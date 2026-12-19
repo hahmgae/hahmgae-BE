@@ -167,13 +167,55 @@ docker compose -f docker-compose.yml -f docker-compose.prod.yml logs -f caddy ap
 > 매번 `-f ... -f ...`를 쓰기 번거로우면 서버의 `.env`에
 > `COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml` 을 추가하면 `docker compose up -d --build`만으로 됩니다.
 
-## 5. 업데이트 배포
+## 5. 업데이트 배포 (CI/CD)
+
+운영 서버는 **main 브랜치**만 배포합니다.
+
+1. 기능 브랜치 → **develop** PR. PR마다 GitHub Actions `CI`가 MySQL을 띄우고 `./gradlew test`를 실행합니다.
+2. 배포할 때 **develop → main** PR을 "Create a merge commit"으로 머지합니다.
+3. main에 머지되면 `Deploy` 워크플로가 테스트 → 서버 SSH 접속 → `git pull` → `docker compose up -d --build` → `https://api.hahmgae.store` 응답 확인까지 자동으로 진행합니다.
+
+| 워크플로 | 파일 | 실행 시점 |
+|---|---|---|
+| CI | `.github/workflows/ci.yml` | develop/main 대상 PR, develop push |
+| Deploy | `.github/workflows/deploy.yml` | main push, Actions 탭에서 수동 실행(Run workflow) |
+
+### 최초 설정 (한 번만)
+
+**① 배포 전용 SSH 키 만들기 (서버에서)**
 
 ```bash
-cd hahmgae-BE
-git pull
-docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build app
+ssh-keygen -t ed25519 -f ~/.ssh/github_actions -N "" -C "github-actions-deploy"
+cat ~/.ssh/github_actions.pub >> ~/.ssh/authorized_keys
+cat ~/.ssh/github_actions        # 출력 전체를 복사해 ③의 EC2_SSH_KEY에 등록
+rm ~/.ssh/github_actions         # 등록 후 서버에서는 개인키 삭제 (공개키만 남김)
 ```
+
+**② 비밀번호 로그인이 꺼져 있는지 확인**
+
+```bash
+sudo sshd -T | grep -i passwordauthentication   # passwordauthentication no 여야 함
+```
+
+**③ GitHub Secrets 등록** (레포 Settings → Secrets and variables → Actions → New repository secret)
+
+| 이름 | 값 |
+|---|---|
+| `EC2_HOST` | 탄력적 IP |
+| `EC2_USER` | `ubuntu` |
+| `EC2_SSH_KEY` | ①에서 복사한 개인키 전체 (`-----BEGIN` ~ `END-----` 포함) |
+
+**④ 보안 그룹** — GitHub Actions 러너는 IP가 매번 바뀌므로 SSH(22) 소스를 `0.0.0.0/0`으로 엽니다. 접속은 키 인증으로만 가능합니다.
+
+### 수동 배포 (Actions를 쓸 수 없을 때)
+
+```bash
+cd ~/hahmgae-BE
+git pull
+docker compose up -d --build
+```
+
+> 서버에서 추적 중인 파일을 직접 고치면 `git pull --ff-only`가 실패해 자동 배포가 멈춥니다. 서버에서는 `.env` 외의 파일을 수정하지 마세요.
 
 ## 6. 프론트 연결
 
@@ -187,6 +229,8 @@ docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build ap
 | HTTPS 인증서 발급 실패 | DNS A 레코드가 IP를 가리키는지, 보안 그룹 80/443이 열려 있는지 |
 | 502 Bad Gateway | app 컨테이너가 떠 있는지 `logs app` 확인 (DB 연결·환경변수 오류) |
 | 프론트에서 CORS 에러 | `.env`의 `CORS_ALLOWED_ORIGINS`에 Vercel 주소(https, 끝 `/` 없이) 포함 후 `up -d app` |
+| Deploy 워크플로 SSH 실패 | Secrets 값, 보안 그룹 22 소스, `authorized_keys`에 배포 키 등록 여부 |
+| Deploy 헬스 체크 실패 | 서버에서 `docker compose logs --tail 100 app` 확인 |
 | 메모리 부족으로 앱 종료 | 스왑 설정 확인, `JAVA_OPTS` 낮추기 또는 t3.small로 변경 |
 
 ## 비용 주의
