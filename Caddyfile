@@ -1,0 +1,6 @@
+# API_DOMAIN(.env)으로 들어온 요청을 HTTPS로 받아 스프링 앱으로 전달
+# 인증서 발급·갱신, HTTP → HTTPS 리다이렉트는 Caddy가 자동 처리
+{$API_DOMAIN} {
+	encode gzip
+	reverse_proxy app:8080
+}
