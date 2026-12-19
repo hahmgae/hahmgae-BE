@@ -8,7 +8,8 @@ import java.math.BigDecimal;
 public record RecommendedCourseResponse(
 
         Long walkTypeId,
-        CourseItem course
+        CourseItem course,
+        boolean hasOtherCourse
 
 ) {
     public record CourseItem(
@@ -20,7 +21,8 @@ public record RecommendedCourseResponse(
 
     public static RecommendedCourseResponse of(
             WalkType walkType,
-            Course course
+            Course course,
+            boolean hasOtherCourse
     ) {
         return new RecommendedCourseResponse(
                 walkType.getId(),
@@ -29,7 +31,8 @@ public record RecommendedCourseResponse(
                         course.getName(),
                         course.getExpectedDurationS(),
                         course.getDistanceM()
-                )
+                ),
+                hasOtherCourse
         );
     }
 }
