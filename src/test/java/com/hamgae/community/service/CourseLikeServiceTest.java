@@ -114,5 +114,40 @@ class CourseLikeServiceTest {
             verify(courseLikeRepository, never()).deleteById(any());
             verify(courseService, never()).decreaseLikeCount(any());
         }
+
+        @Test
+        void 눌렀던_코스가_비공개로_바뀌어도_취소할_수_있다() {
+            given(courseRepository.findById(COURSE_ID)).willReturn(Optional.of(course(false, 1)));
+            given(courseLikeRepository.existsById(new CourseLikeId(ME, COURSE_ID))).willReturn(true);
+
+            CourseLikeResponse result = courseLikeService.unlike(ME, COURSE_ID);
+
+            verify(courseLikeRepository).deleteById(new CourseLikeId(ME, COURSE_ID));
+            verify(courseService).decreaseLikeCount(COURSE_ID);
+            assertThat(result.liked()).isFalse();
+        }
+
+        @Test
+        void 누르지_않은_남의_비공개_코스는_NOT_FOUND() {
+            given(courseRepository.findById(COURSE_ID)).willReturn(Optional.of(course(false, 3)));
+            given(courseLikeRepository.existsById(new CourseLikeId(ME, COURSE_ID))).willReturn(false);
+
+            assertThatThrownBy(() -> courseLikeService.unlike(ME, COURSE_ID))
+                    .isInstanceOf(CustomException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ErrorCode.NOT_FOUND);
+            verify(courseLikeRepository, never()).deleteById(any());
+            verify(courseService, never()).decreaseLikeCount(any());
+        }
+
+        @Test
+        void 없는_코스는_NOT_FOUND() {
+            given(courseRepository.findById(COURSE_ID)).willReturn(Optional.empty());
+
+            assertThatThrownBy(() -> courseLikeService.unlike(ME, COURSE_ID))
+                    .isInstanceOf(CustomException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ErrorCode.NOT_FOUND);
+        }
     }
 }

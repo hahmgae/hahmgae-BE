@@ -54,11 +54,11 @@ public class Course {
 
     private String coverImageUrl;
 
-    @Column(nullable = false, precision = 11, scale = 2)
+    @Column(name = "distance_m", nullable = false, precision = 11, scale = 2)
     private BigDecimal distanceM;
 
     // 예상 산책 시간 = 작성자가 실제로 걸은 시간(s)
-    @Column(nullable = false)
+    @Column(name = "expected_duration_s", nullable = false)
     private long expectedDurationS;
 
     // 좋아요 수 (A 파트 좋아요 등록·취소 시 +1/-1)

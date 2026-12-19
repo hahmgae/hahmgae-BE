@@ -11,25 +11,28 @@ public record WalkTypeListResponse(
 
 ) {
     public record Item(
-            String walkTypeId,
+            Long walkTypeId,
             String code,
             String name,
             String description,
             Long expectedDurationS,
             BigDecimal expectedDistanceM,
             boolean available,
-            RecommendedCourseResponse.CourseItem recommendedCourse
+            RecommendedCourseResponse.CourseItem recommendedCourse,
+            boolean hasOtherCourse
     ) {
-        public static Item from(WalkType walkType, RecommendedCourseResponse.CourseItem course) {
+        public static Item from(WalkType walkType, RecommendedCourseResponse recommendation) {
+            var course = recommendation == null ? null : recommendation.course();
             return new Item(
-                    walkType.getId().toString(),
+                    walkType.getId(),
                     walkType.getCode(),
                     walkType.getName(),
                     walkType.getDescription(),
                     course == null ? null : course.expectedDurationS(),
                     course == null ? null : course.distanceM(),
                     walkType.isAvailable(),
-                    course
+                    course,
+                    recommendation != null && recommendation.hasOtherCourse()
             );
         }
     }

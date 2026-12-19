@@ -48,15 +48,19 @@ public final class CourseProgress {
                 limit = Math.min(limit, total / 2);
             }
 
-            // 첫 구간에서 진행 전에는 최초 GPS보다 뒤에 있는 시작점도 다시 탐색한다.
-            boolean beforeStart = progress == 0 && point.getSegmentNo() == valid.getFirst().getSegmentNo();
-            double candidate = nearestOffset(path, cumulative, beforeStart ? 1 : edge, limit, point);
-            if (beforeStart && candidate == 0) {
-                matchedOffset = 0;
+            // 첫 구간의 최초 GPS로 건너뛴 거리만 시작점 복귀 시 보정한다.
+            boolean checkStart = point.getSegmentNo() == valid.getFirst().getSegmentNo()
+                    && (progress == 0 || (!loop && matchedOffset > progress));
+            double candidate = nearestOffset(path, cumulative, checkStart ? 1 : edge, limit, point);
+            if (checkStart && candidate == 0) {
+                // 이미 걸은 구간은 다시 걸어도 중복 집계하지 않는다.
+                matchedOffset = progress;
                 edge = 1;
             }
-            onRoute = candidate >= 0;
-            if (onRoute) {
+            // 이전 선분은 역방향 이동의 경로 판정에만 사용한다.
+            onRoute = candidate >= 0 || (!checkStart && edge > 1
+                    && nearestOffset(path, cumulative, 1, cumulative[edge - 1], point) >= 0);
+            if (candidate >= 0) {
                 if (!first && candidate > matchedOffset) {
                     progress += candidate - matchedOffset;
                 }
@@ -69,7 +73,7 @@ public final class CourseProgress {
             }
         }
 
-        return new ProgressResponse(path.getFirst().getId().getCourseId().toString(),
+        return new ProgressResponse(path.getFirst().getId().getCourseId(),
                 rounded(Math.max(0, total - progress)), onRoute ? "ON_ROUTE" : "OFF_ROUTE",
                 rounded(total == 0 ? 0 : progress * 100 / total));
     }

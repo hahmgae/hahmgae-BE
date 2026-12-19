@@ -8,9 +8,9 @@ import java.time.Instant;
 
 public record WalkResultResponse(
 
-        String walkId,
+        Long walkId,
         String name,
-        String courseId,
+        Long courseId,
         CourseVisibility visibility,
         Instant publishedAt
 
@@ -20,9 +20,9 @@ public record WalkResultResponse(
             Course course
     ) {
         return new WalkResultResponse(
-                session.getId().toString(),
+                session.getId(),
                 session.getName(),
-                course.getId().toString(),
+                course.getId(),
                 course.getVisibility(),
                 course.getPublishedAt()
         );

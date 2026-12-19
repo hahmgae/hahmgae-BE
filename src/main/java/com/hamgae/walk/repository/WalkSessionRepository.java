@@ -30,6 +30,11 @@ public interface WalkSessionRepository
             Collection<WalkStatus> statuses
     );
 
+    Optional<WalkSession> findFirstByMemberIdAndStatusInOrderByIdDesc(
+            Long memberId,
+            Collection<WalkStatus> statuses
+    );
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""
             SELECT w FROM WalkSession w

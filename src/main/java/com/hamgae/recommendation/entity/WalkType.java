@@ -33,11 +33,11 @@ public class WalkType {
     private String description;
 
     // 카드에 표시할 예상 산책 시간(s)
-    @Column(nullable = false)
+    @Column(name = "expected_duration_s", nullable = false)
     private int expectedDurationS;
 
     // 카드에 표시할 예상 이동 거리(m)
-    @Column(nullable = false)
+    @Column(name = "expected_distance_m", nullable = false)
     private int expectedDistanceM;
 
     // false면 카드는 보이지만 선택 불가 (발자국길: 현재 지원하지 않는 기능)

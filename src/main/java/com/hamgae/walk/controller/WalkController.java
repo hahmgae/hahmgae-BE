@@ -46,6 +46,19 @@ public class WalkController {
                 ));
     }
 
+    @Operation(summary = "미종료 산책 세션 조회",
+            description = "본인의 RUNNING, PAUSED, END_CONFIRM 세션을 상태 변경 없이 조회합니다. "
+                    + "없으면 200 OK와 data: null을 반환합니다. "
+                    + "RUNNING일 때만 nextSeq와 segmentNo로 GPS 업로드를 이어갑니다.")
+    @GetMapping("/active")
+    public ResponseEntity<ApiResponse<ActiveWalkResponse>> getActiveWalk(
+            @LoginMember Long memberId
+    ) {
+        return ResponseEntity.ok(
+                new ApiResponse<>(true, "OK", "성공", walkService.getActiveWalk(memberId))
+        );
+    }
+
     @Operation(summary = "산책 상태 및 결과 조회")
     @GetMapping("/{walkId}")
     public ResponseEntity<ApiResponse<WalkDetailResponse>> getWalk(

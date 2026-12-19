@@ -22,13 +22,17 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
-import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class WalkService {
+
+    private static final Set<WalkStatus> ACTIVE_STATUSES = Set.of(
+            WalkStatus.RUNNING, WalkStatus.PAUSED, WalkStatus.END_CONFIRM
+    );
 
     private final WalkSessionRepository walkSessionRepository;
     private final WalkPointRepository walkPointRepository;
@@ -74,13 +78,13 @@ public class WalkService {
                 }
 
                 walkTypeId = walkTypeService
-                        .getAvailableWalkType(parseId(request.walkTypeId()))
+                        .getAvailableWalkType(request.walkTypeId())
                         .getId();
 
                 if (request.followedCourseId() != null) {
                     Course course = courseRouteService.accessibleCourse(
                             memberId,
-                            parseId(request.followedCourseId())
+                            request.followedCourseId()
                     );
 
                     // 대표 코스는 고른 유형과 같아야 함
@@ -100,7 +104,7 @@ public class WalkService {
                 }
 
                 Course course = courseRouteService.accessibleCourse(
-                        memberId, parseId(request.followedCourseId())
+                        memberId, request.followedCourseId()
                 );
                 followedCourseId = course.getId();
                 progress = courseProgressService.start(followedCourseId, request.position());
@@ -111,17 +115,13 @@ public class WalkService {
         // 본인 반려견인지 확인하고 이름 스냅샷 가져오기
         DogSummary dog = dogService.getOwnedDog(
                 memberId,
-                parseId(request.dogId())
+                request.dogId()
         );
 
         boolean hasActiveWalk =
                 walkSessionRepository.existsByMemberIdAndStatusIn(
                         memberId,
-                        EnumSet.of(
-                                WalkStatus.RUNNING,
-                                WalkStatus.PAUSED,
-                                WalkStatus.END_CONFIRM
-                        )
+                        ACTIVE_STATUSES
                 );
 
         if (hasActiveWalk) {
@@ -144,6 +144,20 @@ public class WalkService {
         return WalkStartResponse.from(savedSession, progress);
     }
 
+    public ActiveWalkResponse getActiveWalk(Long memberId) {
+        return walkSessionRepository
+                .findFirstByMemberIdAndStatusInOrderByIdDesc(memberId, ACTIVE_STATUSES)
+                .map(session -> {
+                    List<WalkPoint> points = sessionPoints(session);
+                    // 상세 경로에서 제외된 GPS도 저장 순번은 이미 사용했다.
+                    int nextSeq = points.isEmpty() ? 0 : points.getLast().getId().getSeq() + 1;
+                    return new ActiveWalkResponse(
+                            session.getDogId(), nextSeq, detail(session, points, null)
+                    );
+                })
+                .orElse(null);
+    }
+
     // 산책 상태 및 결과 조회
     public WalkDetailResponse getWalk(
             Long memberId,
@@ -154,15 +168,20 @@ public class WalkService {
                 .orElseThrow(() ->
                         new CustomException(ErrorCode.NOT_FOUND));
 
-        List<WalkPoint> points = walkPointRepository
-                .findAllById_WalkSessionIdOrderById_SeqAsc(walkId);
-
         // 결과 저장 전이면 코스 없음
         Long courseId = courseRepository
                 .findBySourceWalkSessionId(walkId)
                 .map(Course::getId)
                 .orElse(null);
 
+        return detail(session, sessionPoints(session), courseId);
+    }
+
+    private List<WalkPoint> sessionPoints(WalkSession session) {
+        return walkPointRepository.findAllById_WalkSessionIdOrderById_SeqAsc(session.getId());
+    }
+
+    private WalkDetailResponse detail(WalkSession session, List<WalkPoint> points, Long courseId) {
         return WalkDetailResponse.from(
                 session,
                 points,
@@ -213,14 +232,5 @@ public class WalkService {
                 .findForUpdate(walkId, memberId)
                 .orElseThrow(() ->
                         new CustomException(ErrorCode.NOT_FOUND));
-    }
-
-    // 문자열 ID를 Long으로 변환 (숫자가 아니면 INVALID_REQUEST)
-    private Long parseId(String id) {
-        try {
-            return Long.valueOf(id);
-        } catch (NumberFormatException e) {
-            throw new CustomException(ErrorCode.INVALID_REQUEST);
-        }
     }
 }

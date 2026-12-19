@@ -9,7 +9,7 @@ import java.time.Instant;
 
 public record WalkStartResponse(
 
-        String walkId,
+        Long walkId,
         WalkStatus status,
         int segmentNo,
         long activeDurationMs,
@@ -26,7 +26,7 @@ public record WalkStartResponse(
             WalkDetailResponse.ProgressResponse progress
     ) {
         return new WalkStartResponse(
-                session.getId().toString(),
+                session.getId(),
                 session.getStatus(),
                 session.getActiveSegmentNo(),
                 session.getActiveDurationMs(),

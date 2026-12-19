@@ -139,7 +139,7 @@ class WalkResultServiceTest {
         );
 
         assertThat(response.name()).isEqualTo("콩이와 도봉천");
-        assertThat(response.courseId()).isEqualTo("10");
+        assertThat(response.courseId()).isEqualTo(10L);
         assertThat(response.visibility()).isEqualTo(CourseVisibility.PUBLIC);
         assertThat(response.publishedAt()).isNotNull();
         assertThat(session.getName()).isEqualTo("콩이와 도봉천");
@@ -197,7 +197,7 @@ class WalkResultServiceTest {
                 new WalkResultRequest("  콩이와 도봉천 ", true)
         );
 
-        assertThat(response.courseId()).isEqualTo("10");
+        assertThat(response.courseId()).isEqualTo(10L);
         assertThat(response.publishedAt()).isEqualTo(course.getPublishedAt());
         assertThat(course.getCoverImageUrl()).isEqualTo("/images/courses/existing.jpg");
         verify(courseRepository, never()).save(any());

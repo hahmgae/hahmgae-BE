@@ -58,7 +58,7 @@ public class CourseStartPointService {
         );
 
         return new StartPointResponse(
-                course.getId().toString(),
+                course.getId(),
                 new StartPointResponse.Point(
                         start.getLatitude(),
                         start.getLongitude()

@@ -72,8 +72,9 @@ class RecommendationServiceTest {
         RecommendedCourseResponse response =
                 recommendationService.recommend(WALK_TYPE_ID, null);
 
-        assertThat(response.walkTypeId()).isEqualTo("1");
-        assertThat(response.course().courseId()).isEqualTo("10");
+        assertThat(response.hasOtherCourse()).isFalse();
+        assertThat(response.walkTypeId()).isEqualTo(1L);
+        assertThat(response.course().courseId()).isEqualTo(10L);
         assertThat(response.course().expectedDurationS()).isEqualTo(1920L);
     }
 
@@ -91,17 +92,63 @@ class RecommendationServiceTest {
         RecommendedCourseResponse response =
                 recommendationService.recommend(WALK_TYPE_ID, 10L);
 
-        assertThat(response.course().courseId()).isEqualTo("11");
+        assertThat(response.course().courseId()).isEqualTo(11L);
+        assertThat(response.hasOtherCourse()).isTrue();
     }
 
     @Test
-    @DisplayName("추천할 다른 코스가 없으면 UNPROCESSABLE")
+    @DisplayName("유일한 유효 코스는 재추천해도 유지한다")
+    void recommend_keepsOnlyCourse() {
+        when(walkTypeService.getAvailableWalkType(WALK_TYPE_ID)).thenReturn(walkType());
+        when(courseRepository.findIdsByWalkTypeIdAndVisibility(WALK_TYPE_ID, CourseVisibility.PUBLIC))
+                .thenReturn(List.of(10L));
+        when(courseRepository.findById(10L)).thenReturn(Optional.of(course(10L)));
+
+        var response = recommendationService.recommend(WALK_TYPE_ID, 10L);
+
+        assertThat(response.course().courseId()).isEqualTo(10L);
+        assertThat(response.hasOtherCourse()).isFalse();
+        verify(courseRepository).findIdsByWalkTypeIdAndVisibility(WALK_TYPE_ID, CourseVisibility.PUBLIC);
+    }
+
+    @Test
+    @DisplayName("제외 ID가 유효 후보에 없으면 유효한 코스만 반환한다")
+    void recommend_ignoresIneligibleId() {
+        when(walkTypeService.getAvailableWalkType(WALK_TYPE_ID)).thenReturn(walkType());
+        when(courseRepository.findIdsByWalkTypeIdAndVisibility(WALK_TYPE_ID, CourseVisibility.PUBLIC))
+                .thenReturn(List.of(11L));
+        when(courseRepository.findById(11L)).thenReturn(Optional.of(course(11L)));
+
+        var response = recommendationService.recommend(WALK_TYPE_ID, 10L);
+
+        assertThat(response.course().courseId()).isEqualTo(11L);
+        assertThat(response.hasOtherCourse()).isFalse();
+        verify(courseRepository, never()).findById(10L);
+    }
+
+    @Test
+    @DisplayName("카드에 추천 후보가 두 개면 다른 코스가 있음을 표시한다")
+    void cardWithAlternatives() {
+        when(walkTypeService.getWalkTypes()).thenReturn(List.of(walkType()));
+        when(courseRepository.findIdsByWalkTypeIdAndVisibility(WALK_TYPE_ID, CourseVisibility.PUBLIC))
+                .thenReturn(List.of(10L, 11L));
+        when(courseRepository.findById(anyLong())).thenAnswer(invocation ->
+                Optional.of(course(invocation.getArgument(0))));
+
+        var card = recommendationService.getWalkTypes().items().getFirst();
+
+        assertThat(card.recommendedCourse().courseId()).isIn(10L, 11L);
+        assertThat(card.hasOtherCourse()).isTrue();
+    }
+
+    @Test
+    @DisplayName("유효한 후보가 없으면 제외 ID가 있어도 UNPROCESSABLE")
     void recommend_noCandidate_unprocessable() {
         when(walkTypeService.getAvailableWalkType(WALK_TYPE_ID))
                 .thenReturn(walkType());
         when(courseRepository.findIdsByWalkTypeIdAndVisibility(
                 WALK_TYPE_ID, CourseVisibility.PUBLIC))
-                .thenReturn(List.of(10L));
+                .thenReturn(List.of());
 
         assertThatThrownBy(() ->
                 recommendationService.recommend(WALK_TYPE_ID, 10L))
@@ -124,7 +171,8 @@ class RecommendationServiceTest {
         when(courseRepository.findById(10L)).thenReturn(Optional.of(selected));
 
         var card = recommendationService.getWalkTypes().items().getFirst();
-        assertThat(card.recommendedCourse().courseId()).isEqualTo("10");
+        assertThat(card.hasOtherCourse()).isFalse();
+        assertThat(card.recommendedCourse().courseId()).isEqualTo(10L);
         assertThat(card.expectedDurationS()).isEqualTo(321L);
         assertThat(card.expectedDistanceM()).isEqualByComparingTo("245.67");
         assertThat(card.expectedDurationS()).isEqualTo(card.recommendedCourse().expectedDurationS());
@@ -144,6 +192,7 @@ class RecommendationServiceTest {
         assertThat(cards).extracting("code").containsExactly("SNIFF", "FOOTPRINT");
         assertThat(cards).extracting("available").containsExactly(true, false);
         assertThat(cards).allSatisfy(card -> {
+            assertThat(card.hasOtherCourse()).isFalse();
             assertThat(card.recommendedCourse()).isNull();
             assertThat(card.expectedDurationS()).isNull();
             assertThat(card.expectedDistanceM()).isNull();

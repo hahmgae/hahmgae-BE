@@ -32,7 +32,7 @@ public class WalkPoint {
     @Column(nullable = false, precision = 9, scale = 6)
     private BigDecimal longitude;
 
-    @Column(precision = 8, scale = 2)
+    @Column(name = "accuracy_m", precision = 8, scale = 2)
     private BigDecimal accuracyM;
 
     // GPS 포인트 생성

@@ -20,10 +20,11 @@ public interface CourseFeedRepository extends Repository<Course, Long> {
     String SELECT_PUBLIC_CARDS = """
             select new com.hamgae.community.dto.CourseCardRow(
                 c.id, c.name, c.coverImageUrl, c.expectedDurationS, c.distanceM,
-                c.likeCount, c.walkTypeId, c.publishedAt, m.name
+                c.likeCount, c.walkTypeId, c.publishedAt, m.name, d.name
             )
             from Course c
             join Member m on m.id = c.authorId
+            left join Dog d on d.memberId = c.authorId
             where c.visibility = com.hamgae.course.entity.CourseVisibility.PUBLIC
             """;
 

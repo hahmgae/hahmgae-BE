@@ -11,16 +11,21 @@
    - `durationMin`: 예상 산책 시간(분) (선택, 없으면 시속 3km로 계산)
 3. Save → GeoJSON으로 내려받아 이 폴더에 `*.geojson`으로 넣습니다. 한 파일에 여러 코스를 넣어도 됩니다.
 
-## 다시 넣기 (로컬)
+## 수정·반영 방법
 
-시스템 계정이 이미 있으면 시드를 건너뜁니다. 코스를 바꾼 뒤 다시 넣으려면:
+geojson 파일을 고치고 **서버를 재시작하면 자동으로 반영**됩니다. 삭제 SQL은 필요 없습니다.
 
-```sql
-DELETE cp FROM course_points cp JOIN courses c ON c.id = cp.course_id
-  JOIN members m ON m.id = c.author_id WHERE m.login_id = 'hamgae-system';
-DELETE c FROM courses c JOIN members m ON m.id = c.author_id WHERE m.login_id = 'hamgae-system';
-DELETE FROM members WHERE login_id = 'hamgae-system';
-```
+- 시스템 계정이 작성한 **같은 이름**의 코스가 있으면 경로 좌표·거리·예상 시간·산책 유형만 갱신합니다.
+  → 코스 ID, 좋아요, 별점, 산책 기록이 그대로 유지됩니다.
+- 내용이 같으면 아무것도 바꾸지 않습니다.
+- 이름이 없는 새 코스는 새로 등록합니다.
+- 서버 로그: `시드 코스 동기화: 신규 n개, 갱신 n개, 변경 없음 n개`
+
+주의할 점
+
+- 코스 **이름을 바꾸면 새 코스로 등록**되고 기존 코스는 그대로 남습니다. 이름은 바꾸지 마세요.
+- geojson에서 코스를 빼도 DB의 코스는 지워지지 않습니다. (좋아요·별점이 연결돼 있을 수 있어서)
+- 코스 이름은 모든 geojson 파일을 통틀어 중복되면 안 됩니다. (중복이면 서버 시작 시 에러)
 
 ## 현재 파일
 

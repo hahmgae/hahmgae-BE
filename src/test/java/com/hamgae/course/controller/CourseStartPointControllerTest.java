@@ -75,7 +75,8 @@ class CourseStartPointControllerTest {
         mvc.perform(get(path, id).header("Authorization", owner))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value("SUCCESS"))
-                .andExpect(jsonPath("$.data.courseId").value(id.toString()))
+                .andExpect(jsonPath("$.data.courseId").isNumber())
+                .andExpect(jsonPath("$.data.courseId").value(id))
                 .andExpect(jsonPath("$.data.distanceM").value(0))
                 .andExpect(jsonPath("$.data.walkingDurationS").value(0))
                 .andExpect(jsonPath("$.data.arrived").value(true));
