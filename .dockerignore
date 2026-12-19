@@ -1,0 +1,15 @@
+# 빌드 결과물·IDE·Git은 이미지에 넣지 않음
+build/
+.gradle/
+.idea/
+*.iml
+out/
+.git/
+.github/
+docs/
+*.md
+
+# 비밀 정보
+.env
+.env.*
+!.env.example
