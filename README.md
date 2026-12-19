@@ -46,6 +46,17 @@ HamgaeBackendApplication 실행
 - Base URL: http://localhost:8080
 - Swagger UI: http://localhost:8080/swagger-ui/index.html
 
+### Docker로 실행 (앱 + MySQL)
+
+로컬 MySQL 설치 없이 실행하거나 서버에 배포할 때 사용합니다.
+
+```bash
+cp .env.example .env   # 값 채우기
+docker compose up -d --build
+```
+
+자세한 내용은 [docs/DEPLOY.md](docs/DEPLOY.md) 참고.
+
 ## Project Structure
 
 ```text
