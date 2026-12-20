@@ -19,6 +19,7 @@ public interface MemberWalkStatsRepository extends Repository<WalkSession, Long>
             from WalkSession w
             where w.memberId = :memberId
               and w.status = com.hamgae.walk.entity.WalkStatus.COMPLETED
+              and w.distanceM > 0
             """)
     WalkStatsRow sumCompleted(@Param("memberId") Long memberId);
 }

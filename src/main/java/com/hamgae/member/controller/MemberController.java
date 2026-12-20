@@ -65,7 +65,7 @@ public class MemberController {
 
     @Operation(
             summary = "산책 기록 통계",
-            description = "완료된 산책의 총 횟수, 총 거리(m), 총 시간(초)을 반환합니다. "
+            description = "이동 거리가 0m를 초과하는 완료 산책의 총 횟수, 총 거리(m), 총 시간(초)을 반환합니다. "
                     + "진행 중·일시정지 산책은 제외하고, 시간은 일시정지 시간을 뺀 실제 산책 시간입니다."
     )
     @GetMapping("/walk-stats")
