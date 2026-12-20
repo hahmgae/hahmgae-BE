@@ -66,6 +66,17 @@ public class WalkEndController {
         );
     }
 
+    @Operation(summary = "산책 취소", description = "진행 중, 일시정지, 종료 확인 또는 결과 미저장 완료 산책을 취소합니다. "
+            + "재취소도 200 CANCELED를 반환합니다. 미인증 401, 본인 산책이 아니거나 없으면 404, 코스나 별점이 연결되면 409입니다.")
+    @PostMapping("/{walkId}/cancel")
+    public ResponseEntity<ApiResponse<WalkStateResponse>> cancel(
+            @LoginMember Long memberId,
+            @PathVariable("walkId") Long walkId
+    ) {
+        return ResponseEntity.ok(new ApiResponse<>(true, "OK", "성공",
+                walkEndService.cancel(memberId, walkId)));
+    }
+
     @Operation(summary = "산책 종료 확정")
     @PostMapping("/{walkId}/complete")
     public ResponseEntity<ApiResponse<WalkCompleteResponse>> complete(

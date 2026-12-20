@@ -4,5 +4,6 @@ public enum WalkStatus {
     RUNNING,
     PAUSED,
     END_CONFIRM,
-    COMPLETED
+    COMPLETED,
+    CANCELED
 }

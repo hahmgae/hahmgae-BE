@@ -1,5 +1,8 @@
 package com.hamgae.walk.service;
 
+import com.hamgae.community.repository.CourseRatingRepository;
+import com.hamgae.course.repository.CourseRepository;
+import com.hamgae.walk.entity.WalkStatus;
 import com.hamgae.global.exception.CustomException;
 import com.hamgae.global.exception.ErrorCode;
 import com.hamgae.walk.dto.WalkCompleteResponse;
@@ -19,6 +22,23 @@ import java.time.Instant;
 public class WalkEndService {
 
     private final WalkSessionRepository walkSessionRepository;
+
+    private final CourseRepository courseRepository;
+    private final CourseRatingRepository courseRatingRepository;
+
+    @Transactional
+    public WalkStateResponse cancel(Long memberId, Long walkId) {
+        WalkSession session = findWalkForUpdate(memberId, walkId);
+        if (session.getStatus() == WalkStatus.COMPLETED
+                && (courseRepository.findBySourceWalkSessionId(walkId).isPresent()
+                || courseRatingRepository.existsByWalkSessionId(walkId))) {
+            throw new CustomException(ErrorCode.CONFLICT);
+        }
+
+        Instant now = Instant.now();
+        session.cancel(now);
+        return WalkStateResponse.from(session, now);
+    }
 
     // 종료 확인 창 열기
     @Transactional
