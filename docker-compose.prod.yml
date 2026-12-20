@@ -1,0 +1,32 @@
+# 운영(EC2) 배포용 덮어쓰기 설정 - 기본 docker-compose.yml 위에 겹쳐서 사용
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+#
+# - Caddy가 80/443을 받아 HTTPS 인증서를 자동 발급·갱신하고 app:8080으로 전달
+# - 앱 8080 포트는 외부에 열지 않음 (Caddy만 접근)
+services:
+  app:
+    ports: !reset []
+    environment:
+      # 프록시(Caddy) 뒤에서 https·도메인을 올바르게 인식 (Swagger 주소 등)
+      SERVER_FORWARD_HEADERS_STRATEGY: framework
+
+  caddy:
+    image: caddy:2
+    container_name: hamgae-caddy
+    restart: unless-stopped
+    depends_on:
+      - app
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      API_DOMAIN: "${API_DOMAIN:?API_DOMAIN을 .env에 설정하세요 - 예시 api.example.com}"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data        # 발급받은 인증서 보관 (지우면 재발급)
+      - caddy-config:/config
+
+volumes:
+  caddy-data:
+  caddy-config:
