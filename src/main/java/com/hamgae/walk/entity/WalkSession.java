@@ -224,6 +224,21 @@ public class WalkSession {
         this.status = WalkStatus.COMPLETED;
     }
 
+    public void cancel(Instant now) {
+        if (status == WalkStatus.CANCELED) {
+            return;
+        }
+
+        now = now.truncatedTo(ChronoUnit.MILLIS);
+        this.activeDurationMs = activeDurationAt(now);
+        if (endedAt == null) {
+            this.endedAt = now;
+        }
+        this.runningSinceAt = null;
+        this.statusBeforeConfirm = null;
+        this.status = WalkStatus.CANCELED;
+    }
+
     // 산책 결과 이름 저장
     public void saveName(String name) {
 

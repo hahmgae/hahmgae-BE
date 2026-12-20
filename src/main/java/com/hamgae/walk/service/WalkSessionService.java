@@ -14,7 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 // 다른 도메인(A 파트)에서 산책 세션을 조회할 때 쓰는 서비스
 @Service
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
+@Transactional
 public class WalkSessionService {
 
     private final WalkSessionRepository walkSessionRepository;
@@ -26,7 +26,8 @@ public class WalkSessionService {
             Long sessionId
     ) {
         return walkSessionRepository
-                .findByIdAndMemberId(sessionId, memberId)
+                // 별점 저장 트랜잭션이 끝날 때까지 취소와 같은 세션을 잠근다.
+                .findForUpdate(sessionId, memberId)
                 .filter(session ->
                         session.getStatus() == WalkStatus.COMPLETED)
                 .filter(session ->
